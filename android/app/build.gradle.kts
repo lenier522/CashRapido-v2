@@ -20,6 +20,14 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    androidResources {
+        // El patrón por defecto de AAPT excluye los archivos que empiezan por
+        // punto, incluido .env. Sin esto, la app release no encuentra el asset
+        // y falla al arrancar al llamar a dotenv.load().
+        ignoreAssetsPattern =
+            "!.svn:!.git:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

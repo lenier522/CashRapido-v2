@@ -10,6 +10,7 @@ import '../providers/app_provider.dart';
 import '../screens/card_scanner_screen.dart';
 import '../screens/default_license_screen.dart';
 import '../screens/licenses_screen.dart';
+import 'main_screen.dart';
 import '../services/localization_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
@@ -37,12 +38,19 @@ class AddCardScreen extends StatefulWidget {
   final String? initialNumber;
   final String? initialExpiry;
 
+  /// Si la primera cuenta se crea desde la billetera inicial (la que abre el
+  /// onboarding), al guardarla se entra al inicio en vez de volver a la
+  /// billetera, que en ese flujo es la pantalla raíz y no tiene barra de
+  /// navegación.
+  final bool goHomeAfterFirstCard;
+
   const AddCardScreen({
     super.key,
     this.cardToEdit,
     this.initialHolder,
     this.initialNumber,
     this.initialExpiry,
+    this.goHomeAfterFirstCard = false,
   });
 
   @override
@@ -295,6 +303,14 @@ class _AddCardScreenState extends State<AddCardScreen> {
     if (isFirstCard && !provider.isTrialActive) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const DefaultLicenseScreen()),
+        (route) => false,
+      );
+    } else if (isFirstCard && widget.goHomeAfterFirstCard) {
+      // Primera cuenta creada durante el onboarding con la prueba activa: no
+      // hay pantalla anterior con barra de navegación, así que se entra al
+      // inicio para que el usuario pueda continuar con el tour.
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainScreen()),
         (route) => false,
       );
     } else {

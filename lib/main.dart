@@ -51,7 +51,9 @@ void main() async {
   await AppInfo.initialize();
   await Hive.initFlutter();
   await initializeDateFormatting('es', null);
-  await dotenv.load(fileName: ".env");
+  // En release el archivo .env es un asset opcional: si falta, la app debe
+  // arrancar igualmente con los valores por defecto de cada servicio.
+  await dotenv.load(fileName: ".env", isOptional: true);
 
   // Conexión con Supabase. Si falla (sin red, servicio caído) la app sigue
   // arrancando y trabajando con los datos locales de Hive.

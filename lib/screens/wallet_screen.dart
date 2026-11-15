@@ -787,9 +787,15 @@ class _WalletScreenState extends State<WalletScreen> {
 
   void _openAddCard(BuildContext context, AppProvider provider) {
     if (provider.canAddCard) {
+      // La billetera del onboarding es la pantalla raíz; la que se abre desde
+      // Inicio tiene una ruta anterior. Solo en el primer caso hay que entrar
+      // al inicio después de crear la primera cuenta.
+      final bool isRootWallet = !Navigator.of(context).canPop();
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const AddCardScreen()),
+        MaterialPageRoute(
+          builder: (_) => AddCardScreen(goHomeAfterFirstCard: isRootWallet),
+        ),
       );
     } else {
       _showLicenseDialog(

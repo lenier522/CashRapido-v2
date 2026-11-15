@@ -4,7 +4,7 @@ Aplicación de finanzas personales **local-first** desarrollada en **Flutter/Dar
 
 > **Alcance de este documento:** describe únicamente la aplicación Flutter (`lib/`). No documenta el sitio web, su panel administrativo ni su despliegue.
 
-**Versión de la app:** `2.8.45+40000000` (definida en `pubspec.yaml`)
+**Versión de la app:** `2.8.47+40000002` (definida en `pubspec.yaml`)
 
 **Paquete:** `cu.lenier.cashrapido`
 

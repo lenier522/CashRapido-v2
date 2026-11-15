@@ -4,7 +4,7 @@ description: "A new Flutter project."
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 2.8.45+40000000
+version: 2.8.47+40000002
 
 environment:
   sdk: ^3.13.5

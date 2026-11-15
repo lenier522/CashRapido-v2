@@ -7,6 +7,18 @@
   - La versión más reciente va PRIMERO (arriba del todo).
   - Este archivo se lee directamente desde la app: respeta el formato exacto.
 -->
+## [2.8.47] – 2026-11-15
+
+- Se corrigieron errores menores.
+
+
+## [2.8.45] – 2026-11-14
+
+- Nuevo diseño
+- Prueba gratuita ampliada a 7 días.
+- Al terminar la prueba, los datos no se borran: se conservan y quedan bloqueados hasta activar un plan.
+- Historial de tickets de soporte.
+- Mejoras de rendimiento.
 
 ## [1.26.61] – 2026-10-12
 

@@ -20,7 +20,7 @@ allprojects {
     buildscript {
         configurations.configureEach {
             resolutionStrategy {
-                force("com.android.tools.build:gradle:9.1.0")
+                force("com.android.tools.build:gradle:9.1.1")
             }
         }
     }
