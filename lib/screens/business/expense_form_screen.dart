@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/business_expense.dart';
 import '../../providers/app_provider.dart';
 import '../../providers/business_provider.dart';
+import '../../services/receipt_storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/design/cash_amount_input.dart';
@@ -13,12 +14,13 @@ import '../../widgets/design/cash_card.dart';
 import '../../widgets/design/cash_chip.dart';
 import '../../widgets/design/cash_currency_field.dart';
 import '../../widgets/design/cash_input.dart';
+import '../../widgets/design/cash_receipt_picker.dart';
 
 /// Formulario de creación/edición de gastos.
 ///
-/// No cambia la lógica de guardado ([_saveExpense] se conserva tal cual, con el
-/// mismo ajuste de tarjeta vinculada al editar el importe). Sólo reorganiza los
-/// campos existentes en grupos legibles y usa el Design System.
+/// Mantiene la lógica de guardado existente (incluido el ajuste de la tarjeta
+/// vinculada al editar el importe) y añade la foto opcional del recibo, que se
+/// guarda en el almacenamiento local del dispositivo.
 class ExpenseFormScreen extends StatefulWidget {
   final BusinessExpense? expense;
 
@@ -39,6 +41,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   String? _amountError;
   String? _descriptionError;
   bool _isSaving = false;
+  bool _isPickingReceipt = false;
+
+  /// Selección actual de la foto del recibo. El widget la actualiza y aquí se
+  /// conserva hasta que el gasto se guarda.
+  late ReceiptSelection _receiptSelection;
 
   @override
   void initState() {
@@ -51,7 +58,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     );
     _selectedCategory =
         widget.expense?.category ?? BusinessProvider.expenseCategories.first;
-    final biz = Provider.of<BusinessProvider>(context, listen: false).activeBusiness;
+    _receiptSelection = ReceiptSelection(
+      existingFileName: widget.expense?.receiptImageFileName,
+    );
+    final biz = Provider.of<BusinessProvider>(
+      context,
+      listen: false,
+    ).activeBusiness;
     _selectedCurrency = widget.expense?.currency ?? biz?.currency ?? 'CUP';
     if (!_currencies.contains(_selectedCurrency)) {
       _currencies.add(_selectedCurrency);
@@ -112,9 +125,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     final appProvider = context.watch<AppProvider>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Editar gasto' : 'Nuevo gasto'),
-      ),
+      appBar: AppBar(title: Text(_isEdit ? 'Editar gasto' : 'Nuevo gasto')),
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -184,6 +195,15 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               name: _nameFor(appProvider, _selectedCurrency),
               onTap: _pickCurrency,
             ),
+            const SizedBox(height: AppSpacing.xxl),
+            CashReceiptPicker(
+              initialFileName: widget.expense?.receiptImageFileName,
+              accentColor: AppColors.expense,
+              onChanged: (selection) => _receiptSelection = selection,
+              onBusyChanged: (busy) {
+                if (mounted) setState(() => _isPickingReceipt = busy);
+              },
+            ),
           ],
         ),
       ),
@@ -198,9 +218,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           ),
           child: CashButton(
             label: _isEdit ? 'Guardar cambios' : 'Registrar gasto',
-            icon: Icon(_isEdit ? Icons.check_rounded : Icons.add_rounded, size: 20),
+            icon: Icon(
+              _isEdit ? Icons.check_rounded : Icons.add_rounded,
+              size: 20,
+            ),
             loading: _isSaving,
-            onPressed: _isSaving ? null : _saveExpense,
+            onPressed: _isSaving || _isPickingReceipt ? null : _saveExpense,
           ),
         ),
       ),
@@ -208,12 +231,16 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   }
 
   Future<void> _saveExpense() async {
-    final amount = double.tryParse(_amountController.text.trim().replaceAll(',', '.'));
+    final amount = double.tryParse(
+      _amountController.text.trim().replaceAll(',', '.'),
+    );
     final description = _descriptionController.text.trim();
 
     setState(() {
       _amountError = amount == null ? 'Ingresa un monto válido' : null;
-      _descriptionError = description.isEmpty ? 'Ingresa una descripción' : null;
+      _descriptionError = description.isEmpty
+          ? 'Ingresa una descripción'
+          : null;
     });
     if (_amountError != null || _descriptionError != null) return;
 
@@ -222,7 +249,21 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     final provider = Provider.of<BusinessProvider>(context, listen: false);
     final appProvider = Provider.of<AppProvider>(context, listen: false);
 
+    String? receiptImageFileName = _receiptSelection.existingFileName;
+    String? newlySavedReceipt;
+
     try {
+      // La foto se copia a la carpeta definitiva sólo al confirmar el gasto:
+      // si el usuario cancela el formulario no queda ningún archivo suelto.
+      if (_receiptSelection.pickedLocalPath != null) {
+        newlySavedReceipt = await ReceiptStorageService.save(
+          _receiptSelection.pickedLocalPath!,
+        );
+        receiptImageFileName = newlySavedReceipt;
+      } else if (_receiptSelection.removed) {
+        receiptImageFileName = null;
+      }
+
       if (_isEdit) {
         final oldAmount = widget.expense!.amount;
         final newAmount = amount!;
@@ -244,6 +285,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           category: _selectedCategory,
           description: description,
           currency: _selectedCurrency,
+          receiptImageFileName: receiptImageFileName,
         );
         await provider.editExpense(updated);
       } else {
@@ -252,12 +294,28 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           category: _selectedCategory,
           description: description,
           currency: _selectedCurrency,
+          receiptImageFileName: receiptImageFileName,
           appProvider: appProvider,
         );
       }
 
       if (mounted) {
         Navigator.pop(context);
+      }
+    } catch (_) {
+      // El gasto no llegó a guardarse: se elimina la copia nueva para no
+      // dejar imágenes huérfanas en el almacenamiento.
+      if (newlySavedReceipt != null) {
+        await ReceiptStorageService.delete(newlySavedReceipt);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo guardar el gasto. Inténtalo de nuevo.'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -283,9 +341,8 @@ class _SectionLabel extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Text(
           title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );
@@ -344,9 +401,8 @@ class _CurrencyOptionRow extends StatelessWidget {
                 children: [
                   Text(
                     code,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     name,
@@ -358,7 +414,11 @@ class _CurrencyOptionRow extends StatelessWidget {
               ),
             ),
             if (selected)
-              const Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 20),
+              const Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
           ],
         ),
       ),

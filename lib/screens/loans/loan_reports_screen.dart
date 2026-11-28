@@ -8,6 +8,7 @@ import '../../providers/loan_provider.dart';
 import '../../providers/app_provider.dart';
 import '../../services/export_service.dart';
 import '../../services/localization_service.dart';
+import '../../services/whatsapp_share_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
@@ -16,6 +17,7 @@ import '../../widgets/design/cash_card.dart';
 import '../../widgets/design/cash_chip.dart';
 import '../../widgets/design/cash_progress_bar.dart';
 import '../../widgets/design/cash_section.dart';
+import '../../widgets/design/cash_snack.dart';
 import '../../widgets/design/cash_stat_card.dart';
 
 /// Informe del módulo de préstamos.
@@ -115,6 +117,30 @@ class LoanReportsScreen extends StatelessWidget {
       if (currency.code == code) return currency.symbol;
     }
     return code;
+  }
+
+  /// Resumen que se preescribe en WhatsApp, con las mismas métricas de la
+  /// pantalla y sin datos personales de los deudores.
+  String _whatsappSummary(
+    BuildContext context,
+    LoanProvider lp,
+    AppProvider appProvider,
+  ) {
+    final String currency = appProvider.mainCurrency;
+    final String symbol = _currencySymbol(appProvider, currency);
+    String money(double value) => '$symbol${value.toFormattedString(2)}';
+
+    return <String>[
+      context.t('loan_reports_title'),
+      '${context.t('reports_total_loaned')}: '
+          '${money(lp.getMetricTotalLoaned(currency))}',
+      '${context.t('reports_total_collected')}: '
+          '${money(lp.getMetricTotalCollected(currency))}',
+      '${context.t('reports_outstanding')}: '
+          '${money(lp.getMetricOutstandingBalance(currency))}',
+      '${context.t('reports_expected_interest')}: '
+          '${money(lp.getMetricGainGenerated(currency))}',
+    ].join('\n');
   }
 
   // ──────────────────────────────────────────
@@ -417,6 +443,28 @@ class LoanReportsScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
         children: [
+          _ExportTile(
+            icon: Icons.chat_bubble_outline_rounded,
+            color: AppColors.whatsapp,
+            title: context.t('whatsapp_send_report'),
+            subtitle: context.t('whatsapp_send_report_sub'),
+            onTap: () async {
+              final bool opened = await WhatsAppShareService.sendText(
+                _whatsappSummary(
+                  context,
+                  lp,
+                  Provider.of<AppProvider>(context, listen: false),
+                ),
+                caption: context.t('whatsapp_report_caption'),
+              );
+              if (!context.mounted) return;
+              if (opened) {
+                CashSnack.success(context, context.t('whatsapp_opened'));
+              } else {
+                CashSnack.error(context, context.t('whatsapp_not_available'));
+              }
+            },
+          ),
           _ExportTile(
             icon: Icons.grid_on_rounded,
             color: AppColors.income,

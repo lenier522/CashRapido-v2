@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/app_provider.dart';
 import '../services/localization_service.dart';
+import '../services/receipt_storage_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
@@ -24,6 +25,7 @@ import '../widgets/design/cash_dialog.dart';
 import '../widgets/design/cash_empty_state.dart';
 import '../widgets/design/cash_icon_button.dart';
 import '../widgets/design/cash_quick_action.dart';
+import '../widgets/design/cash_receipt_thumbnail.dart';
 import '../widgets/design/cash_section.dart';
 import '../widgets/design/cash_snack.dart';
 import '../widgets/design/cash_stat_card.dart';
@@ -38,6 +40,7 @@ import 'loans/loans_gatekeeper.dart';
 import 'notifications_screen.dart';
 import 'profile/google_drive_screen.dart';
 import 'profile/profile_helpers.dart';
+import 'receipt_image_viewer_screen.dart';
 import 'recurring_transactions_screen.dart';
 import 'streak_calendar_screen.dart';
 import 'support/support_toolbar_button.dart';
@@ -1516,6 +1519,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     CashTransactionTile(
                       icon: _transactionIcon(provider, transactions[i]),
+                      leading: _receiptLeadingFor(transactions[i]),
                       title: _getTransactionTitle(context, transactions[i]),
                       subtitle: _transactionSubtitle(
                         context,
@@ -1599,6 +1603,29 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$day/$month/${date.year}';
   }
 
+  /// Ruta local del recibo, sólo si el archivo existe en este dispositivo.
+  String? _receiptPathFor(InternalTransaction tx) {
+    final String? path = ReceiptStorageService.resolve(
+      tx.receiptImageFileName,
+    );
+    if (path == null) return null;
+    return File(path).existsSync() ? path : null;
+  }
+
+  Widget? _receiptLeadingFor(InternalTransaction tx) {
+    final String? path = _receiptPathFor(tx);
+    return path == null ? null : CashReceiptThumbnail(path: path);
+  }
+
+  void _openReceiptViewer(BuildContext context, String path) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReceiptImageViewerScreen(filePath: path),
+      ),
+    );
+  }
+
   /// Acciones del movimiento. Antes solo se disparaba con long press; ahora
   /// responde al toque (más descubrible) y mantiene el long press.
   void _showTransactionActions(
@@ -1606,6 +1633,8 @@ class _HomeScreenState extends State<HomeScreen> {
     AppProvider provider,
     InternalTransaction tx,
   ) {
+    final String? receiptPath = _receiptPathFor(tx);
+
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1613,6 +1642,18 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (receiptPath != null)
+              ListTile(
+                leading: const Icon(
+                  Icons.receipt_long_outlined,
+                  color: AppColors.primary,
+                ),
+                title: Text(context.t('receipt_view')),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _openReceiptViewer(context, receiptPath);
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.edit_rounded, color: AppColors.info),
               title: Text(context.t('edit')),

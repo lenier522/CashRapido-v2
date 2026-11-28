@@ -7,12 +7,14 @@ import '../../providers/loan_provider.dart';
 import '../../services/localization_service.dart';
 import '../../services/supabase_service.dart';
 import '../../services/support_chat_service.dart';
+import '../../services/whatsapp_share_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/design/cash_button.dart';
 import '../../widgets/design/cash_dialog.dart';
 import '../../widgets/design/cash_nav_group.dart';
+import '../../widgets/design/cash_password_dialog.dart';
 import '../../widgets/design/cash_snack.dart';
 import '../licenses_screen.dart';
 import '../support/support_chat_screen.dart';
@@ -109,6 +111,17 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                       _export('pdf');
                     },
                   ),
+                  if (provider.canExportPDF)
+                    CashNavRow(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      iconColor: AppColors.whatsapp,
+                      title: context.t('whatsapp_send_pdf'),
+                      subtitle: context.t('whatsapp_send_pdf_sub'),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _export('whatsapp');
+                      },
+                    ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
               ),
@@ -139,6 +152,19 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
               businessExpenses: business.expenses,
             );
       if (!mounted) return;
+      if (format == 'whatsapp') {
+        final bool ready = await WhatsAppShareService.shareFiles(
+          <String>[path],
+          text: context.t('whatsapp_report_caption'),
+        );
+        if (!mounted) return;
+        if (ready) {
+          CashSnack.success(context, context.t('whatsapp_share_ready'));
+        } else {
+          CashSnack.error(context, context.t('whatsapp_not_available'));
+        }
+        return;
+      }
       await provider.shareFile(path);
     } catch (_) {
       if (mounted) CashSnack.error(context, context.t('export_error'));
@@ -161,6 +187,87 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       CashSnack.success(context, context.t('backup_success'));
     } catch (_) {
       if (mounted) CashSnack.error(context, context.t('backup_error'));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  /// Pide una contraseña elegida por el usuario y genera un respaldo cifrado.
+  Future<void> _backupEncrypted() async {
+    if (_busy != null) return;
+    final AppProvider provider = context.read<AppProvider>();
+    if (!provider.canBackupLocal) {
+      showFeatureLockedDialog(context);
+      return;
+    }
+
+    final String? password = await showCashPasswordDialog(
+      context,
+      title: context.t('encrypted_backup_title'),
+      message: context.t('backup_password_note'),
+      passwordLabel: context.t('backup_password_label'),
+      confirmLabel: context.t('backup_action'),
+      cancelLabel: context.t('cancel'),
+      confirmPasswordLabel: context.t('backup_password_confirm_label'),
+      shortError: context.t('backup_password_short'),
+      mismatchError: context.t('backup_password_mismatch'),
+      confirmPassword: true,
+    );
+    if (password == null || !mounted) return;
+
+    setState(() => _busy = 'backup_encrypted');
+    try {
+      await provider.backupToLocalEncrypted(password);
+      if (!mounted) return;
+      CashSnack.success(context, context.t('backup_encrypted_success'));
+    } catch (_) {
+      if (mounted) CashSnack.error(context, context.t('backup_encrypted_error'));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  /// Restaura un respaldo cifrado con la contraseña que eligió el usuario.
+  Future<void> _importEncrypted() async {
+    if (_busy != null) return;
+    final AppProvider provider = context.read<AppProvider>();
+    if (!provider.canImportData || !provider.canBackupLocal) {
+      showFeatureLockedDialog(context);
+      return;
+    }
+
+    final bool? confirm = await showCashConfirmDialog(
+      context,
+      title: context.t('confirm_import'),
+      message: context.t('import_warning'),
+      confirmLabel: context.t('confirm'),
+      cancelLabel: context.t('cancel'),
+      icon: Icons.file_upload_outlined,
+    );
+    if (confirm != true || !mounted) return;
+
+    final String? password = await showCashPasswordDialog(
+      context,
+      title: context.t('encrypted_restore_title'),
+      message: context.t('encrypted_restore_sub'),
+      passwordLabel: context.t('backup_password_label'),
+      confirmLabel: context.t('restore_action'),
+      cancelLabel: context.t('cancel'),
+      confirmPasswordLabel: context.t('backup_password_confirm_label'),
+      shortError: context.t('backup_password_short'),
+      mismatchError: context.t('backup_password_mismatch'),
+    );
+    if (password == null || !mounted) return;
+
+    setState(() => _busy = 'restore_encrypted');
+    try {
+      final bool restored = await provider.restoreFromLocalEncrypted(password);
+      if (!mounted || !restored) return;
+      CashSnack.success(context, context.t('restore_encrypted_success'));
+    } catch (_) {
+      if (mounted) {
+        CashSnack.error(context, context.t('restore_encrypted_error'));
+      }
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -496,11 +603,33 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                 trailing: _busy == 'backup' ? const _RowSpinner() : null,
               ),
               CashNavRow(
+                icon: Icons.lock_outline,
+                iconColor: AppColors.primary,
+                title: context.t('encrypted_backup_title'),
+                subtitle: context.t('encrypted_backup_sub'),
+                muted: !appProvider.canBackupLocal,
+                onTap: busy ? null : _backupEncrypted,
+                trailing: _busy == 'backup_encrypted'
+                    ? const _RowSpinner()
+                    : null,
+              ),
+              CashNavRow(
                 icon: Icons.file_download_outlined,
                 title: context.t('account_import'),
                 subtitle: context.t('account_import_desc'),
                 onTap: busy ? null : _import,
                 trailing: _busy == 'import' ? const _RowSpinner() : null,
+              ),
+              CashNavRow(
+                icon: Icons.lock_open_outlined,
+                iconColor: AppColors.primary,
+                title: context.t('encrypted_restore_title'),
+                subtitle: context.t('encrypted_restore_sub'),
+                muted: !appProvider.canImportData || !appProvider.canBackupLocal,
+                onTap: busy ? null : _importEncrypted,
+                trailing: _busy == 'restore_encrypted'
+                    ? const _RowSpinner()
+                    : null,
               ),
             ],
           ),

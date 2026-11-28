@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +8,7 @@ import '../../models/business_expense.dart';
 import '../../providers/app_provider.dart';
 import '../../providers/business_provider.dart';
 import '../../services/localization_service.dart';
+import '../../services/receipt_storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
@@ -17,6 +20,7 @@ import '../../widgets/design/cash_dialog.dart';
 import '../../widgets/design/cash_empty_state.dart';
 import '../../widgets/design/cash_floating_button.dart';
 import 'expense_form_screen.dart';
+import '../receipt_image_viewer_screen.dart';
 
 /// Centro de control de gastos del negocio.
 ///
@@ -212,9 +216,8 @@ class _ExpensesTabState extends State<ExpensesTab> {
               context.t('business_expense'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -525,7 +528,8 @@ class _ExpenseTile extends StatelessWidget {
     final confirmed = await showCashConfirmDialog(
       context,
       title: 'Eliminar gasto',
-      message: '¿Eliminar "${expense.description}"?\n'
+      message:
+          '¿Eliminar "${expense.description}"?\n'
           'Esta acción no se puede deshacer.',
       confirmLabel: 'Eliminar',
       cancelLabel: 'Cancelar',
@@ -546,11 +550,31 @@ class _ExpenseTile extends StatelessWidget {
     );
   }
 
+  void _openReceipt(BuildContext context, String path) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReceiptImageViewerScreen(filePath: path),
+      ),
+    );
+  }
+
+  /// Ruta absoluta del recibo sólo si el archivo existe de verdad. Tras
+  /// sincronizar en otro dispositivo el nombre puede viajar sin la imagen.
+  String? _resolveReceiptPath() {
+    final String? path = ReceiptStorageService.resolve(
+      expense.receiptImageFileName,
+    );
+    if (path == null || !File(path).existsSync()) return null;
+    return path;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color color = _categoryColor(expense.category);
     final IconData icon = _categoryIcon(expense.category);
+    final String? receiptPath = _resolveReceiptPath();
     final String subtitle =
         '${expense.category} · ${DateFormat('dd/MM/yyyy – HH:mm').format(expense.date)}';
 
@@ -585,14 +609,14 @@ class _ExpenseTile extends StatelessWidget {
         onTap: () => _openEdit(context),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: isDark ? 0.22 : 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 21),
+            _ExpenseLeading(
+              receiptPath: receiptPath,
+              color: color,
+              icon: icon,
+              isDark: isDark,
+              onTap: receiptPath == null
+                  ? null
+                  : () => _openReceipt(context, receiptPath),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -603,9 +627,8 @@ class _ExpenseTile extends StatelessWidget {
                     expense.description,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
@@ -622,7 +645,8 @@ class _ExpenseTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Flexible(
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -649,14 +673,15 @@ class _ExpenseTile extends StatelessWidget {
                 ],
               ),
             ),
-            _buildMenu(context),
+            const SizedBox(width: AppSpacing.xs),
+            _buildMenu(context, receiptPath),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMenu(BuildContext context) {
+  Widget _buildMenu(BuildContext context, String? receiptPath) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color secondary = isDark
         ? AppColors.textSecondaryDark
@@ -668,7 +693,9 @@ class _ExpenseTile extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 168),
       shape: RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
       onSelected: (value) async {
-        if (value == 'edit') {
+        if (value == 'view_receipt' && receiptPath != null) {
+          _openReceipt(context, receiptPath);
+        } else if (value == 'edit') {
           _openEdit(context);
         } else if (value == 'delete') {
           final bool confirmed = await _confirmDelete(context);
@@ -676,6 +703,17 @@ class _ExpenseTile extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
+        if (receiptPath != null)
+          PopupMenuItem(
+            value: 'view_receipt',
+            child: Row(
+              children: [
+                Icon(Icons.receipt_long_outlined, size: 20, color: secondary),
+                const SizedBox(width: AppSpacing.md),
+                const Text('Ver recibo'),
+              ],
+            ),
+          ),
         PopupMenuItem(
           value: 'edit',
           child: Row(
@@ -697,6 +735,86 @@ class _ExpenseTile extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Miniatura del recibo cuando existe; si no, el icono circular de la
+/// categoría que ya usaba la lista.
+class _ExpenseLeading extends StatelessWidget {
+  final String? receiptPath;
+  final Color color;
+  final IconData icon;
+  final bool isDark;
+  final VoidCallback? onTap;
+
+  const _ExpenseLeading({
+    required this.receiptPath,
+    required this.color,
+    required this.icon,
+    required this.isDark,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (receiptPath == null) {
+      return Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.22 : 0.12),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: color, size: 21),
+      );
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ClipRRect(
+            borderRadius: AppRadius.radiusMd,
+            child: Image.file(
+              File(receiptPath!),
+              width: 44,
+              height: 44,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                width: 44,
+                height: 44,
+                color: color.withValues(alpha: isDark ? 0.22 : 0.12),
+                child: Icon(icon, color: color, size: 21),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark
+                      ? AppColors.surfaceDark
+                      : AppColors.surfaceLight,
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.receipt_long_rounded,
+                size: 10,
+                color: AppColors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

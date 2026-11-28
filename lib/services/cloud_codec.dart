@@ -44,6 +44,15 @@ abstract final class CloudCodec {
     };
   }
 
+  /// Nombre de la foto del recibo asociada a un registro, si la tiene.
+  static String? receiptOf(Object? value) {
+    return switch (value) {
+      InternalTransaction(:final receiptImageFileName) => receiptImageFileName,
+      BusinessExpense(:final receiptImageFileName) => receiptImageFileName,
+      _ => null,
+    };
+  }
+
   static Map<String, dynamic> toJson(Object value) {
     return switch (value) {
       Category c => <String, dynamic>{
@@ -63,6 +72,7 @@ abstract final class CloudCodec {
         'date': t.date.toIso8601String(),
         'title': t.title,
         'cardId': t.cardId,
+        'receiptImageFileName': t.receiptImageFileName,
       },
       AccountCard c => <String, dynamic>{
         'id': c.id,
@@ -182,6 +192,7 @@ abstract final class CloudCodec {
         'description': e.description,
         'currency': e.currency,
         'date': e.date.toIso8601String(),
+        'receiptImageFileName': e.receiptImageFileName,
       },
       Closing c => <String, dynamic>{
         'id': c.id,
@@ -323,6 +334,7 @@ abstract final class CloudCodec {
         date: _date(j, 'date'),
         title: _str(j, 'title'),
         cardId: _strOrNull(j, 'cardId'),
+        receiptImageFileName: _strOrNull(j, 'receiptImageFileName'),
       ),
       'cards' => AccountCard(
         id: _str(j, 'id'),
@@ -442,6 +454,7 @@ abstract final class CloudCodec {
         description: _str(j, 'description'),
         currency: _str(j, 'currency', 'CUP'),
         date: _date(j, 'date'),
+        receiptImageFileName: _strOrNull(j, 'receiptImageFileName'),
       ),
       'closings' => Closing(
         id: _str(j, 'id'),

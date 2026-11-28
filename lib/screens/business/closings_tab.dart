@@ -10,6 +10,7 @@ import '../../providers/app_provider.dart';
 import '../../providers/business_provider.dart';
 import '../../services/export_service.dart';
 import '../../services/localization_service.dart';
+import '../../services/whatsapp_share_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
@@ -22,6 +23,7 @@ import '../../widgets/design/cash_floating_button.dart';
 import '../../widgets/design/cash_input.dart';
 import '../../widgets/design/cash_progress_bar.dart';
 import '../../widgets/design/cash_selector_field.dart';
+import '../../widgets/design/cash_snack.dart';
 import 'package:cashrapido/utils/number_format_utils.dart';
 
 /// Pestaña de cierres del negocio.
@@ -394,6 +396,7 @@ class _ClosingExportButtons extends StatefulWidget {
 class _ClosingExportButtonsState extends State<_ClosingExportButtons> {
   bool _exportingPdf = false;
   bool _exportingXls = false;
+  bool _exportingWhatsApp = false;
   final _exportService = ExportService();
 
   String get _businessName =>
@@ -445,6 +448,44 @@ class _ClosingExportButtonsState extends State<_ClosingExportButtons> {
       }
     } finally {
       if (mounted) setState(() => _exportingXls = false);
+    }
+  }
+
+  /// Genera el PDF del cierre y lo entrega al selector nativo con WhatsApp
+  /// sugerido como destino. No afirma que el archivo haya sido enviado.
+  Future<void> _sendPdfToWhatsApp() async {
+    final String businessName = _businessName;
+    final String mainCurrency = _mainCurrency;
+    final String captionTemplate = context.t('whatsapp_closing_caption');
+    setState(() => _exportingWhatsApp = true);
+    try {
+      final String path = await _exportService.exportBusinessClosingToPDF(
+        closing: widget.closing,
+        businessName: businessName,
+        mainCurrency: mainCurrency,
+      );
+      final String caption = captionTemplate
+          .replaceAll('{period}', widget.closing.period)
+          .replaceAll('{business}', businessName);
+      final bool ready = await WhatsAppShareService.shareFiles(
+        <String>[path],
+        text: caption,
+      );
+      if (!mounted) return;
+      if (ready) {
+        CashSnack.success(context, context.t('whatsapp_share_ready'));
+      } else {
+        CashSnack.error(context, context.t('whatsapp_not_available'));
+      }
+    } catch (e) {
+      if (mounted) {
+        CashSnack.error(
+          context,
+          '${context.t('closing_export_pdf_error')}: $e',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exportingWhatsApp = false);
     }
   }
 
@@ -516,6 +557,22 @@ class _ClosingExportButtonsState extends State<_ClosingExportButtons> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: CashButton(
+              label: context.t('whatsapp_send_pdf'),
+              type: CashButtonType.outlined,
+              height: 46,
+              loading: _exportingWhatsApp,
+              icon: const Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 18,
+                color: AppColors.whatsapp,
+              ),
+              onPressed: _exportingWhatsApp ? null : _sendPdfToWhatsApp,
+            ),
           ),
         ],
       ),

@@ -20,6 +20,7 @@ import '../widgets/design/cash_icon_button.dart';
 import '../widgets/design/cash_input.dart';
 import '../widgets/design/cash_section.dart';
 import '../widgets/design/cash_snack.dart';
+import 'exchange_rate_history_screen.dart';
 import 'licenses_screen.dart';
 
 import 'notification_settings_screen.dart';
@@ -250,6 +251,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: context.t('exchange_rates_title'),
                   subtitle: context.t('exchange_rates_sub'),
                   onTap: () => _showExchangeRatesDialog(context),
+                ),
+                _row(
+                  context,
+                  icon: Icons.history_rounded,
+                  title: context.t('exchange_rate_history_title'),
+                  subtitle: context.t('exchange_rate_history_sub'),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ExchangeRateHistoryScreen(),
+                      ),
+                    );
+                  },
                 ),
                 _row(
                   context,

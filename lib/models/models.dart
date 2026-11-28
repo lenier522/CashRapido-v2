@@ -94,6 +94,11 @@ class InternalTransaction extends HiveObject {
   @HiveField(6) // Adjusted HiveField index to avoid conflict with 'title'
   final String? cardId; // Optional link to specific card
 
+  /// Nombre del archivo de la foto del recibo dentro de la carpeta local de
+  /// recibos. Es `null` cuando el movimiento no tiene imagen.
+  @HiveField(7)
+  final String? receiptImageFileName;
+
   InternalTransaction({
     required this.id,
     required this.amount,
@@ -102,6 +107,7 @@ class InternalTransaction extends HiveObject {
     required this.date,
     required this.title,
     this.cardId,
+    this.receiptImageFileName,
   });
 }
 
@@ -226,7 +232,9 @@ class AccountCard extends HiveObject {
     this.paymentDueDay,
     this.annualInterestRate,
     this.monthlyManagementFee,
-  }) : accountType = AccountTypes.normalize(accountType ?? (isCash ? AccountTypes.cash : AccountTypes.current));
+  }) : accountType = AccountTypes.normalize(
+         accountType ?? (isCash ? AccountTypes.cash : AccountTypes.current),
+       );
 
   AccountCard copyWith({
     String? id,
@@ -275,19 +283,31 @@ class AccountCard extends HiveObject {
       interestEnabled: interestEnabled ?? this.interestEnabled,
       interestRateEA: interestRateEA ?? this.interestRateEA,
       interestFrequency: interestFrequency ?? this.interestFrequency,
-      nextInterestAt: clearNextInterestAt ? null : (nextInterestAt ?? this.nextInterestAt),
+      nextInterestAt: clearNextInterestAt
+          ? null
+          : (nextInterestAt ?? this.nextInterestAt),
       creditLimit: clearCreditLimit ? null : (creditLimit ?? this.creditLimit),
       cutoffDay: clearCutoffDay ? null : (cutoffDay ?? this.cutoffDay),
-      paymentDueDay: clearPaymentDueDay ? null : (paymentDueDay ?? this.paymentDueDay),
-      annualInterestRate: clearAnnualInterestRate ? null : (annualInterestRate ?? this.annualInterestRate),
-      monthlyManagementFee: clearMonthlyManagementFee ? null : (monthlyManagementFee ?? this.monthlyManagementFee),
+      paymentDueDay: clearPaymentDueDay
+          ? null
+          : (paymentDueDay ?? this.paymentDueDay),
+      annualInterestRate: clearAnnualInterestRate
+          ? null
+          : (annualInterestRate ?? this.annualInterestRate),
+      monthlyManagementFee: clearMonthlyManagementFee
+          ? null
+          : (monthlyManagementFee ?? this.monthlyManagementFee),
     );
   }
 
-  bool get isSavingsAccount => AccountTypes.normalize(accountType) == AccountTypes.savings;
-  bool get isCreditCardAccount => AccountTypes.normalize(accountType) == AccountTypes.creditCard;
-  bool get isCurrentAccount => AccountTypes.normalize(accountType) == AccountTypes.current;
-  bool get isOtherAccount => AccountTypes.normalize(accountType) == AccountTypes.other;
+  bool get isSavingsAccount =>
+      AccountTypes.normalize(accountType) == AccountTypes.savings;
+  bool get isCreditCardAccount =>
+      AccountTypes.normalize(accountType) == AccountTypes.creditCard;
+  bool get isCurrentAccount =>
+      AccountTypes.normalize(accountType) == AccountTypes.current;
+  bool get isOtherAccount =>
+      AccountTypes.normalize(accountType) == AccountTypes.other;
 }
 
 class Currency {

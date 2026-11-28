@@ -1,4 +1,5 @@
 import 'package:cashrapido/models/currency_conversion.dart';
+import 'package:cashrapido/models/exchange_rate_history_entry.dart';
 import 'package:cashrapido/services/currency_conversion_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -113,6 +114,76 @@ void main() {
       expect(restored.toCode, 'CUP');
       expect(restored.rate, 320);
       expect(restored.isValid, isTrue);
+    });
+  });
+
+  group('ExchangeRateHistoryEntry', () {
+    test('sobrevive a la serialización JSON', () {
+      final ExchangeRateHistoryEntry original = ExchangeRateHistoryEntry(
+        fromCode: 'USD',
+        toCode: 'CUP',
+        rate: 320,
+        savedAt: DateTime(2026, 11, 16, 10, 30),
+      );
+      final ExchangeRateHistoryEntry restored =
+          ExchangeRateHistoryEntry.fromJson(original.toJson());
+
+      expect(restored.fromCode, 'USD');
+      expect(restored.toCode, 'CUP');
+      expect(restored.rate, 320);
+      expect(restored.savedAt, original.savedAt);
+      expect(restored.isValid, isTrue);
+    });
+
+    test('calcula la variación respecto a la tasa anterior', () {
+      final ExchangeRateHistoryEntry previous = ExchangeRateHistoryEntry(
+        fromCode: 'USD',
+        toCode: 'CUP',
+        rate: 300,
+        savedAt: DateTime(2026, 11, 15),
+      );
+      final ExchangeRateHistoryEntry current = ExchangeRateHistoryEntry(
+        fromCode: 'USD',
+        toCode: 'CUP',
+        rate: 330,
+        savedAt: DateTime(2026, 11, 16),
+      );
+
+      expect(current.variationFrom(previous), closeTo(10, 1e-9));
+    });
+
+    test('compara tasas guardadas en la dirección contraria', () {
+      final ExchangeRateHistoryEntry previous = ExchangeRateHistoryEntry(
+        fromCode: 'CUP',
+        toCode: 'USD',
+        rate: 0.003,
+        savedAt: DateTime(2026, 11, 15),
+      );
+      final ExchangeRateHistoryEntry current = ExchangeRateHistoryEntry(
+        fromCode: 'USD',
+        toCode: 'CUP',
+        rate: 300,
+        savedAt: DateTime(2026, 11, 16),
+      );
+
+      expect(current.variationFrom(previous), closeTo(-10, 1e-9));
+    });
+
+    test('no calcula variación entre pares distintos', () {
+      final ExchangeRateHistoryEntry previous = ExchangeRateHistoryEntry(
+        fromCode: 'EUR',
+        toCode: 'USD',
+        rate: 1.1,
+        savedAt: DateTime(2026, 11, 15),
+      );
+      final ExchangeRateHistoryEntry current = ExchangeRateHistoryEntry(
+        fromCode: 'USD',
+        toCode: 'CUP',
+        rate: 300,
+        savedAt: DateTime(2026, 11, 16),
+      );
+
+      expect(current.variationFrom(previous), isNull);
     });
   });
 }

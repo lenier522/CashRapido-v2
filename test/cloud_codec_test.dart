@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cashrapido/models/borrower.dart';
+import 'package:cashrapido/models/business_expense.dart';
 import 'package:cashrapido/models/closing.dart';
 import 'package:cashrapido/models/loan.dart';
 import 'package:cashrapido/models/models.dart';
@@ -30,19 +31,41 @@ void main() {
       ),
     );
 
-    expectRoundTrip(
-      'transactions',
-      InternalTransaction(
-        id: 'tx-1',
-        amount: 12.75,
-        currency: 'USD',
-        categoryId: 'cat-1',
-        date: DateTime.utc(2026, 11, 6, 14, 30),
-        title: 'Almuerzo',
-        cardId: 'card-1',
-      ),
+    final InternalTransaction transaction = InternalTransaction(
+      id: 'tx-1',
+      amount: 12.75,
+      currency: 'USD',
+      categoryId: 'cat-1',
+      date: DateTime.utc(2026, 11, 6, 14, 30),
+      title: 'Almuerzo',
+      cardId: 'card-1',
+      receiptImageFileName: 'receipt_tx_1.jpg',
+    );
+    expectRoundTrip('transactions', transaction);
+    expect(
+      CloudCodec.receiptOf(transaction),
+      'receipt_tx_1.jpg',
+      reason: 'el movimiento personal conserva su recibo',
     );
   });
+
+  test(
+    'receiptOf distingue los modelos con recibo de los que no lo tienen',
+    () {
+      final BusinessExpense expense = BusinessExpense(
+        id: 'expense-1',
+        businessId: 'biz-1',
+        amount: 1,
+        category: 'Insumos',
+        description: 'Compra',
+        currency: 'CUP',
+        date: DateTime.utc(2026, 11, 16),
+        receiptImageFileName: 'receipt_business.jpg',
+      );
+      expect(CloudCodec.receiptOf(expense), 'receipt_business.jpg');
+      expect(CloudCodec.receiptOf(Object()), isNull);
+    },
+  );
 
   test('cuenta conserva saldo, PIN y datos de tarjeta de crédito', () {
     expectRoundTrip(
@@ -112,6 +135,22 @@ void main() {
             status: 'overdue',
           ),
         ],
+      ),
+    );
+  });
+
+  test('gasto conserva la foto del recibo adjunta', () {
+    expectRoundTrip(
+      'business_expenses',
+      BusinessExpense(
+        id: 'expense-1',
+        businessId: 'biz-1',
+        amount: 120.5,
+        category: 'Insumos',
+        description: 'Compra de azúcar',
+        currency: 'CUP',
+        date: DateTime.utc(2026, 11, 16, 9, 30),
+        receiptImageFileName: 'receipt_123.jpg',
       ),
     );
   });

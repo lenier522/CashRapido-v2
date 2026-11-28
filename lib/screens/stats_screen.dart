@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../providers/app_provider.dart';
 import '../services/localization_service.dart';
 import '../services/stats_aggregator.dart';
+import '../services/whatsapp_share_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
@@ -364,6 +365,13 @@ class _StatsScreenState extends State<StatsScreen> {
               icon: Icons.ios_share_rounded,
               tooltip: context.t('stats_share'),
               onPressed: () => _shareStats(context, provider),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            CashIconButton(
+              icon: Icons.chat_bubble_outline_rounded,
+              iconColor: AppColors.whatsapp,
+              tooltip: context.t('whatsapp_send_report'),
+              onPressed: () => _sendStatsToWhatsApp(context, provider),
             ),
             const SizedBox(width: AppSpacing.xs),
             _buildViewMenu(context),
@@ -3126,6 +3134,26 @@ class _StatsScreenState extends State<StatsScreen> {
     } catch (_) {
       if (!context.mounted) return;
       CashSnack.error(context, context.t('stats_share_error'));
+    }
+  }
+
+  /// Abre WhatsApp con el resumen de la vista activa ya redactado.
+  ///
+  /// Reutiliza exactamente el mismo texto que la hoja nativa, de modo que el
+  /// informe enviado no pueda diferir de lo que se ve en pantalla.
+  Future<void> _sendStatsToWhatsApp(
+    BuildContext context,
+    AppProvider provider,
+  ) async {
+    final bool opened = await WhatsAppShareService.sendText(
+      _shareText(context, provider),
+      caption: context.t('whatsapp_report_caption'),
+    );
+    if (!context.mounted) return;
+    if (opened) {
+      CashSnack.success(context, context.t('whatsapp_opened'));
+    } else {
+      CashSnack.error(context, context.t('whatsapp_not_available'));
     }
   }
 

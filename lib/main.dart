@@ -38,6 +38,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'services/app_info.dart';
 import 'services/cloud_sync_service.dart';
 import 'services/localization_service.dart';
+import 'services/receipt_storage_service.dart';
 import 'services/supabase_service.dart';
 import 'services/trial_service.dart';
 
@@ -50,6 +51,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppInfo.initialize();
   await Hive.initFlutter();
+  // Carpeta local donde se guardan las fotos de los recibos (negocio y
+  // movimientos personales).
+  await ReceiptStorageService.initialize();
   await initializeDateFormatting('es', null);
   // En release el archivo .env es un asset opcional: si falta, la app debe
   // arrancar igualmente con los valores por defecto de cada servicio.

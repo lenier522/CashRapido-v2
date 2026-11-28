@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../services/cloud_sync_service.dart';
+import '../services/receipt_cloud_service.dart';
 
 import '../models/business.dart';
 import '../models/product.dart';
@@ -139,8 +140,9 @@ class BusinessProvider with ChangeNotifier {
     });
 
     final prefs = await SharedPreferences.getInstance();
-    _mainCurrency =
-        (prefs.getString('main_currency') ?? 'CUP').trim().toUpperCase();
+    _mainCurrency = (prefs.getString('main_currency') ?? 'CUP')
+        .trim()
+        .toUpperCase();
     final ratesJson = prefs.getString('exchange_rates');
     if (ratesJson != null) {
       try {
@@ -194,6 +196,14 @@ class BusinessProvider with ChangeNotifier {
   /// ventas, gastos, cierres, categorías de producto, vendedores e inventario.
   /// No toca preferencias, licencia ni copias de seguridad.
   Future<void> clearAllData() async {
+    // Solo se borran los recibos de los gastos del negocio; la carpeta local
+    // también contiene los de los movimientos personales.
+    await ReceiptCloudService.deleteReceipts(
+      _expenseBox.values.map(
+        (BusinessExpense expense) => expense.receiptImageFileName,
+      ),
+    );
+
     await _businessBox.clear();
     await _productBox.clear();
     await _saleBox.clear();
@@ -1292,6 +1302,7 @@ class BusinessProvider with ChangeNotifier {
     required String category,
     required String description,
     required String currency,
+    String? receiptImageFileName,
     AppProvider? appProvider,
   }) async {
     if (_activeBusinessId == null) return;
@@ -1304,6 +1315,7 @@ class BusinessProvider with ChangeNotifier {
       description: description,
       currency: currency,
       date: DateTime.now(),
+      receiptImageFileName: receiptImageFileName,
     );
 
     await _expenseBox.add(expense);
@@ -1360,6 +1372,7 @@ class BusinessProvider with ChangeNotifier {
     if (key != null) {
       await _expenseBox.delete(key);
       _expenses.removeAt(index);
+      await ReceiptCloudService.deleteReceipt(expense.receiptImageFileName);
       notifyListeners();
     }
   }
@@ -1367,6 +1380,8 @@ class BusinessProvider with ChangeNotifier {
   Future<void> editExpense(BusinessExpense updatedExpense) async {
     final index = _expenses.indexWhere((e) => e.id == updatedExpense.id);
     if (index == -1) return;
+
+    final BusinessExpense previousExpense = _expenses[index];
 
     final key = _expenseBox.keys.firstWhere(
       (k) => _expenseBox.get(k)?.id == updatedExpense.id,
@@ -1376,6 +1391,12 @@ class BusinessProvider with ChangeNotifier {
     if (key != null) {
       await _expenseBox.put(key, updatedExpense);
       _expenses[index] = updatedExpense;
+      if (previousExpense.receiptImageFileName !=
+          updatedExpense.receiptImageFileName) {
+        await ReceiptCloudService.deleteReceipt(
+          previousExpense.receiptImageFileName,
+        );
+      }
       notifyListeners();
     }
   }

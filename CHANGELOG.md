@@ -7,6 +7,20 @@
   - La versión más reciente va PRIMERO (arriba del todo).
   - Este archivo se lee directamente desde la app: respeta el formato exacto.
 -->
+
+## [2.10.2] – 2026-11-28
+
+- Fotos de recibo para gastos personales y del negocio: cámara o galería, vista previa con zoom y sincronización en la nube.
+- Historial de tasas de cambio con fecha, valor y variación porcentual.
+- Envío de informes a WhatsApp desde estadísticas, préstamos, cierres del negocio y exportación en PDF.
+- Respaldo cifrado controlado por el usuario: archivos `.crbak` con AES-256 y contraseña elegida al crear y al restaurar.
+- Cifrado, descifrado y compresión de respaldos en segundo plano para evitar bloqueos de la interfaz.
+- El menú de acciones de los gastos del negocio se muestra al final de la tarjeta.
+
+## [2.9.14] - 2026-11-17
+
+- Historial de tasas de cambio con fecha, valor y variación porcentual, disponible en Ajustes.
+
 ## [2.8.47] – 2026-11-15
 
 - Se corrigieron errores menores.

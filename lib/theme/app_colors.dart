@@ -30,6 +30,9 @@ abstract final class AppColors {
   /// Verde extremadamente suave.
   static const Color primarySurface = Color(0xFFEEFDF4);
 
+  /// Verde usado por WhatsApp para acciones de envío.
+  static const Color whatsapp = Color(0xFF25D366);
+
   // ---------------------------------------------------------------------------
   // SECONDARY
   // ---------------------------------------------------------------------------

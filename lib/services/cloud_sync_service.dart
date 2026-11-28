@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud_codec.dart';
+import 'receipt_cloud_service.dart';
 import 'supabase_service.dart';
 
 /// Copia de los datos del usuario en Supabase.
@@ -135,6 +136,7 @@ abstract final class CloudSyncService {
     try {
       final Map<String, List<Map<String, dynamic>>> payload =
           <String, List<Map<String, dynamic>>>{};
+      final Set<String?> receiptFiles = <String?>{};
 
       for (final String table in tables) {
         final Box<dynamic>? box = _openBox(table);
@@ -143,6 +145,7 @@ abstract final class CloudSyncService {
         for (final dynamic value in box.values) {
           final String? id = CloudCodec.idOf(value);
           if (id == null) continue;
+          receiptFiles.add(CloudCodec.receiptOf(value));
           rows.add(<String, dynamic>{
             'id': id,
             'data': CloudCodec.toJson(value),
@@ -155,6 +158,10 @@ abstract final class CloudSyncService {
         _lastError = 'no_boxes';
         return false;
       }
+
+      // Primero las imágenes: si otro dispositivo recupera los datos, el
+      // recibo ya existe en Storage. Un fallo de imagen no bloquea los datos.
+      await ReceiptCloudService.syncUp(receiptFiles);
 
       await SupabaseService.client.rpc(
         'cloud_replace_data',
@@ -234,6 +241,16 @@ abstract final class CloudSyncService {
         _lastError = 'empty_cloud';
         return false;
       }
+
+      // Antes de reemplazar las cajas, se bajan las fotos que falten. Si una
+      // falla, el registro se restaura igual y se reintenta en otra pasada.
+      final Set<String?> receiptFiles = <String?>{};
+      for (final List<Object> values in decoded.values) {
+        for (final Object value in values) {
+          receiptFiles.add(CloudCodec.receiptOf(value));
+        }
+      }
+      await ReceiptCloudService.downloadMissing(receiptFiles);
 
       for (final MapEntry<String, List<Object>> entry in decoded.entries) {
         final Box<dynamic>? box = _openBox(entry.key);

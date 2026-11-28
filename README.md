@@ -4,7 +4,7 @@ Aplicación de finanzas personales **local-first** desarrollada en **Flutter/Dar
 
 > **Alcance de este documento:** describe únicamente la aplicación Flutter (`lib/`). No documenta el sitio web, su panel administrativo ni su despliegue.
 
-**Versión de la app:** `2.8.47+40000002` (definida en `pubspec.yaml`)
+**Versión de la app:** `2.9.14+40000003` (definida en `pubspec.yaml`)
 
 **Paquete:** `cu.lenier.cashrapido`
 
@@ -358,7 +358,7 @@ Las preferencias se agrupan en:
 | Prueba | `trial_start_date`, `trial_lock_notice_shown`, `trial_exempt`, `trial_converted` |
 | Seguridad | `app_pin_hash`, `app_password_hash`, `biometrics_enabled` |
 | Apariencia | `theme_mode`, `app_language`, `decimal_separator`, `chart_type` |
-| Monedas | `main_currency`, `custom_currencies`, `exchange_rate_pairs`, `exchange_rates`, `exchange_rate` (legacy) |
+| Monedas | `main_currency`, `custom_currencies`, `exchange_rate_pairs`, `exchange_rate_history`, `exchange_rates`, `exchange_rate` (legacy) |
 | Bancos | `custom_banks` |
 | Notificaciones | `notifications_enabled`, `daily_reminder_enabled`, `daily_reminder_hour`, `daily_reminder_minute`, `tips_enabled` |
 | Google | `google_user_display_name`, `google_user_email`, `google_user_photo_url`, `google_user_photo_path`, `google_user_is_connected` |
@@ -387,6 +387,8 @@ Las preferencias se agrupan en:
 - La opción **Todas las Cuentas** de Inicio suma los saldos de todas las tarjetas convirtiendo cada uno a la moneda principal.
 - Las tasas antiguas (`exchange_rates`) se migran a pares mediante `fromLegacyRates()`.
 - Los cambios de tasas se aplican solo al pulsar **Guardar**; **Cancelar** descarta los cambios pendientes.
+- Cada tasa nueva o modificada se registra en `exchange_rate_history` con par, valor y fecha; se conservan los últimos 300 cambios.
+- El historial se consulta en **Ajustes → Historial de tasas** y se puede borrar sin afectar a las tasas configuradas.
 
 ---
 
@@ -414,6 +416,7 @@ Las preferencias se agrupan en:
 | `LoanActivity` | Auditoría de acciones sobre préstamos |
 | `ChatConversation` / `ChatMessage` | Historial del asistente financiero |
 | `CurrencyConversion` | Par de monedas y tasa; se guarda en preferencias |
+| `ExchangeRateHistoryEntry` | Par, tasa y fecha de cada cambio guardado |
 | `PaymentMethod` | Método de pago visible, habilitado y metadatos de UI |
 
 ---
@@ -501,6 +504,8 @@ Configuración disponible en **Ajustes → Tasas de cambio**:
 - Validación de tasas positivas y finitas.
 - Cálculo de tasas inversas y cruzadas mediante BFS.
 - Aplicación de cambios solo al guardar.
+- Historial de tasas con fecha, valor y variación porcentual frente al registro anterior del mismo par, ordenado del cambio más reciente al más antiguo.
+- Borrado del historial sin alterar las tasas activas.
 - Uso de las tasas en estadísticas, negocio, préstamos, transferencias de ganancias y exportaciones.
 
 ### Negocio

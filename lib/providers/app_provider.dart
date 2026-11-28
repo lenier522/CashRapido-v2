@@ -10,12 +10,14 @@ import 'package:local_auth/local_auth.dart';
 
 import 'dart:convert';
 
+import '../services/receipt_cloud_service.dart';
 import '../services/widget_service.dart';
 
 import 'package:crypto/crypto.dart';
 
 import '../models/models.dart';
 import '../models/currency_conversion.dart';
+import '../models/exchange_rate_history_entry.dart';
 import '../services/currency_conversion_service.dart';
 
 import 'dart:async';
@@ -88,6 +90,10 @@ class CachedGoogleAccount implements GoogleSignInAccount {
 }
 
 class AppProvider with ChangeNotifier {
+  /// Centinela para que `editTransaction` distinga "no cambiar recibo" de
+  /// "quitar recibo" al recibir `null`.
+  static const Object _keepReceipt = Object();
+
   late Box<InternalTransaction> _transactionBox;
   late Box<Category> _categoryBox;
   late Box<AccountCard> _cardBox;
@@ -880,6 +886,12 @@ class AppProvider with ChangeNotifier {
   List<CurrencyConversion> get currencyConversions =>
       List<CurrencyConversion>.unmodifiable(_currencyConversions);
 
+  /// Cambios guardados de las tasas, de más reciente a más antiguo.
+  List<ExchangeRateHistoryEntry> _exchangeRateHistory =
+      <ExchangeRateHistoryEntry>[];
+  List<ExchangeRateHistoryEntry> get exchangeRateHistory =>
+      List<ExchangeRateHistoryEntry>.unmodifiable(_exchangeRateHistory);
+
   double getExchangeRate(String currencyCode) =>
       _exchangeRates[currencyCode.trim().toUpperCase()] ?? 1.0;
 
@@ -929,6 +941,9 @@ class AppProvider with ChangeNotifier {
       toCode: to,
       rate: rate,
     );
+    final List<CurrencyConversion> previous = List<CurrencyConversion>.of(
+      _currencyConversions,
+    );
     final int index = _currencyConversions.indexWhere(
       (CurrencyConversion item) => item.samePair(conversion),
     );
@@ -941,6 +956,7 @@ class AppProvider with ChangeNotifier {
     _rebuildExchangeRates();
     notifyListeners();
     await _persistExchangeRates();
+    await _recordExchangeRateChanges(previous, _currencyConversions);
   }
 
   /// Elimina una tasa; deja de existir también su conversión inversa.
@@ -960,6 +976,9 @@ class AppProvider with ChangeNotifier {
   Future<void> replaceCurrencyConversions(
     List<CurrencyConversion> conversions,
   ) async {
+    final List<CurrencyConversion> previous = List<CurrencyConversion>.of(
+      _currencyConversions,
+    );
     final List<CurrencyConversion> next = <CurrencyConversion>[];
     for (final CurrencyConversion conversion in conversions) {
       if (!conversion.isValid) continue;
@@ -977,6 +996,7 @@ class AppProvider with ChangeNotifier {
     _rebuildExchangeRates();
     notifyListeners();
     await _persistExchangeRates();
+    await _recordExchangeRateChanges(previous, _currencyConversions);
   }
 
   /// Recalcula las tasas contra la moneda principal a partir de los pares.
@@ -1013,6 +1033,72 @@ class AppProvider with ChangeNotifier {
           .toList(),
     );
     await prefs.setString('exchange_rates', jsonEncode(_exchangeRates));
+  }
+
+  static const String _exchangeRateHistoryPrefsKey = 'exchange_rate_history';
+  static const int _exchangeRateHistoryLimit = 300;
+
+  /// Registra en el historial las tasas nuevas o modificadas.
+  ///
+  /// [previous] y [next] son las listas antes y después de guardar. Si un par
+  /// conserva la misma dirección y el mismo valor no se registra nada, de modo
+  /// que abrir y guardar el diálogo sin cambios no llena el historial.
+  Future<void> _recordExchangeRateChanges(
+    List<CurrencyConversion> previous,
+    List<CurrencyConversion> next,
+  ) async {
+    final DateTime now = DateTime.now();
+    final List<ExchangeRateHistoryEntry> changes = <ExchangeRateHistoryEntry>[];
+
+    for (final CurrencyConversion conversion in next) {
+      final int index = previous.indexWhere(
+        (CurrencyConversion item) => item.samePair(conversion),
+      );
+      if (index != -1 && _sameRate(previous[index], conversion)) continue;
+      changes.add(
+        ExchangeRateHistoryEntry(
+          fromCode: conversion.fromCode,
+          toCode: conversion.toCode,
+          rate: conversion.rate,
+          savedAt: now,
+        ),
+      );
+    }
+
+    if (changes.isEmpty) return;
+
+    _exchangeRateHistory.insertAll(0, changes);
+    if (_exchangeRateHistory.length > _exchangeRateHistoryLimit) {
+      _exchangeRateHistory.removeRange(
+        _exchangeRateHistoryLimit,
+        _exchangeRateHistory.length,
+      );
+    }
+    notifyListeners();
+    await _persistExchangeRateHistory();
+  }
+
+  static bool _sameRate(CurrencyConversion first, CurrencyConversion second) =>
+      first.fromCode == second.fromCode &&
+      first.toCode == second.toCode &&
+      first.rate == second.rate;
+
+  Future<void> _persistExchangeRateHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _exchangeRateHistoryPrefsKey,
+      _exchangeRateHistory
+          .map((ExchangeRateHistoryEntry entry) => jsonEncode(entry.toJson()))
+          .toList(),
+    );
+  }
+
+  /// Borra el historial de tasas sin tocar las tasas configuradas.
+  Future<void> clearExchangeRateHistory() async {
+    if (_exchangeRateHistory.isEmpty) return;
+    _exchangeRateHistory.clear();
+    notifyListeners();
+    await _persistExchangeRateHistory();
   }
 
   /// Carga el formato nuevo o migra el mapa antiguo `moneda -> principal`.
@@ -1066,6 +1152,30 @@ class AppProvider with ChangeNotifier {
       legacy,
       _mainCurrency,
     );
+  }
+
+  void _loadExchangeRateHistory(SharedPreferences prefs) {
+    final List<String>? stored = prefs.getStringList(
+      _exchangeRateHistoryPrefsKey,
+    );
+    if (stored == null) return;
+
+    _exchangeRateHistory = stored
+        .map((String raw) {
+          try {
+            final dynamic decoded = jsonDecode(raw);
+            if (decoded is Map<String, dynamic>) {
+              return ExchangeRateHistoryEntry.fromJson(decoded);
+            }
+          } catch (_) {
+            // Se ignora una entrada corrupta y se conservan las demás.
+          }
+          return null;
+        })
+        .whereType<ExchangeRateHistoryEntry>()
+        .where((ExchangeRateHistoryEntry entry) => entry.isValid)
+        .take(_exchangeRateHistoryLimit)
+        .toList();
   }
 
   List<Currency> _customCurrencies = [];
@@ -1251,6 +1361,7 @@ class AppProvider with ChangeNotifier {
       if (_mainCurrency.isEmpty) _mainCurrency = 'CUP';
       final bool hadConversionPrefs = prefs.containsKey('exchange_rate_pairs');
       _loadCurrencyConversions(prefs);
+      _loadExchangeRateHistory(prefs);
 
       final customCurrenciesJson = prefs.getStringList('custom_currencies');
       if (customCurrenciesJson != null) {
@@ -1688,6 +1799,7 @@ class AppProvider with ChangeNotifier {
     DateTime? date,
     bool bypassBalanceCheck =
         false, // Set true for business-linked transactions
+    String? receiptImageFileName,
   }) async {
     // Las cuentas adicionales quedan bloqueadas al terminar la prueba. El
     // filtro de UI no es suficiente: la operación también se rechaza aquí.
@@ -1719,6 +1831,7 @@ class AppProvider with ChangeNotifier {
       currency: currency,
       date: date ?? DateTime.now(),
       cardId: cardId, // Save the link
+      receiptImageFileName: receiptImageFileName,
     );
 
     await _transactionBox.add(transaction);
@@ -1824,6 +1937,7 @@ class AppProvider with ChangeNotifier {
 
     _transactions.removeAt(index);
     _invalidateCaches();
+    await ReceiptCloudService.deleteReceipt(transaction.receiptImageFileName);
     notifyListeners();
   }
 
@@ -1833,6 +1947,7 @@ class AppProvider with ChangeNotifier {
     required String newTitle,
     required String newCategoryId,
     required String newCurrency,
+    Object? newReceiptImageFileName = _keepReceipt,
   }) async {
     final index = _transactions.indexWhere((t) => t.id == transactionId);
     if (index == -1) return;
@@ -1891,6 +2006,11 @@ class AppProvider with ChangeNotifier {
     }
 
     // Update Transaction
+    final String? receiptImageFileName =
+        identical(newReceiptImageFileName, _keepReceipt)
+            ? oldTransaction.receiptImageFileName
+            : newReceiptImageFileName as String?;
+
     final updatedTx = InternalTransaction(
       id: oldTransaction.id,
       amount: newAmount,
@@ -1899,6 +2019,7 @@ class AppProvider with ChangeNotifier {
       currency: newCurrency,
       date: oldTransaction.date,
       cardId: oldTransaction.cardId,
+      receiptImageFileName: receiptImageFileName,
     );
 
     // Save to Hive
@@ -1911,6 +2032,11 @@ class AppProvider with ChangeNotifier {
     }
     _transactions[index] = updatedTx;
     _invalidateCaches();
+    if (oldTransaction.receiptImageFileName != receiptImageFileName) {
+      await ReceiptCloudService.deleteReceipt(
+        oldTransaction.receiptImageFileName,
+      );
+    }
     notifyListeners();
   }
 
@@ -2312,6 +2438,7 @@ class AppProvider with ChangeNotifier {
               categoryId: survivor.id, // Reassign
               currency: tx.currency,
               cardId: tx.cardId,
+              receiptImageFileName: tx.receiptImageFileName,
             );
             // Find key to update in Hive (assuming auto-increment keys or similar, but we iterate values)
             // We need the key. Hive 'values' doesn't give keys directly.
@@ -3076,13 +3203,33 @@ class AppProvider with ChangeNotifier {
     }
     try {
       final file = await _backupService.createBackup();
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: 'Copia de Seguridad CashRapido');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[XFile(file.path)],
+          text: 'Copia de Seguridad CashRapido',
+        ),
+      );
     } catch (e) {
       print("Local Backup Error: $e");
       rethrow;
     }
+  }
+
+  /// Crea una copia local cifrada con la contraseña elegida por el usuario.
+  ///
+  /// La contraseña no se guarda: se usa sólo durante la generación del archivo
+  /// y debe volver a introducirse al restaurar.
+  Future<void> backupToLocalEncrypted(String password) async {
+    if (!canBackupLocal) {
+      throw Exception('Las copias de seguridad requieren un plan de pago.');
+    }
+    final file = await _backupService.createBackup(password: password);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: <XFile>[XFile(file.path)],
+        text: 'Copia de Seguridad Cifrada CashRapido',
+      ),
+    );
   }
 
   /// Restaura una copia local seleccionada por el usuario.
@@ -3090,43 +3237,50 @@ class AppProvider with ChangeNotifier {
   /// Devuelve `true` solo si se restauró una copia; `false` si el usuario
   /// canceló el selector de archivos. Antes devolvía `void` y la pantalla de
   /// Ajustes mostraba "restauración correcta" incluso al cancelar.
-  Future<bool> restoreFromLocal() async {
-    if (!canBackupLocal) {
-      throw Exception('Las copias de seguridad requieren un plan de pago.');
-    }
+  Future<bool> restoreFromLocal() => _restoreFromLocalFile();
+
+  /// Restaura una copia cifrada pidiendo la contraseña al usuario.
+  Future<bool> restoreFromLocalEncrypted(String password) =>
+      _restoreFromLocalFile(password: password);
+
+  Future<bool> _restoreFromLocalFile({String? password}) async {
     try {
-      // Pick file
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['zip'],
+        allowedExtensions: password == null
+            ? <String>['zip']
+            : <String>['crbak', 'zip'],
       );
 
       if (result == null || result.files.single.path == null) {
         return false;
       }
 
-      _isSyncing = true;
-      notifyListeners();
-
-      try {
-        final file = File(result.files.single.path!);
-
-        await _closeBoxes();
-        await _backupService.restoreBackup(file);
-        await _openBoxes();
-      } catch (e) {
-        if (!_transactionBox.isOpen) await _openBoxes();
-        rethrow;
-      }
-
-      _isSyncing = false;
-      notifyListeners();
+      await _restoreBackupFile(
+        File(result.files.single.path!),
+        password: password,
+      );
       return true;
     } catch (e) {
-      _isSyncing = false;
-      notifyListeners();
       print("Local Restore Error: $e");
       rethrow;
+    }
+  }
+
+  /// Cierra las cajas, reemplaza los archivos y vuelve a abrirlas.
+  Future<void> _restoreBackupFile(File file, {String? password}) async {
+    _isSyncing = true;
+    notifyListeners();
+    try {
+      await _closeBoxes();
+      await _backupService.restoreBackup(file, password: password);
+      await _openBoxes();
+    } catch (e) {
+      if (!_transactionBox.isOpen) await _openBoxes();
+      rethrow;
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
     }
   }
 
@@ -3158,6 +3312,14 @@ class AppProvider with ChangeNotifier {
   /// de seguridad en la nube: todo eso queda fuera del alcance de este
   /// restablecimiento y se conserva intacto.
   Future<void> resetAllData() async {
+    // Solo se borran los recibos de los movimientos personales; los del
+    // negocio viven en la misma carpeta y no deben tocarse.
+    await ReceiptCloudService.deleteReceipts(
+      _transactionBox.values.map(
+        (InternalTransaction tx) => tx.receiptImageFileName,
+      ),
+    );
+
     await _transactionBox.clear();
     await _categoryBox.clear();
     await _cardBox.clear();

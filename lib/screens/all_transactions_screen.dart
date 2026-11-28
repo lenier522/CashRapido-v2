@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../providers/app_provider.dart';
 import '../services/localization_service.dart';
+import '../services/receipt_storage_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
@@ -17,8 +20,10 @@ import '../widgets/design/cash_chip.dart';
 import '../widgets/design/cash_dialog.dart';
 import '../widgets/design/cash_empty_state.dart';
 import '../widgets/design/cash_input.dart';
+import '../widgets/design/cash_receipt_thumbnail.dart';
 import '../widgets/design/cash_snack.dart';
 import '../widgets/design/cash_transaction_tile.dart';
+import 'receipt_image_viewer_screen.dart';
 
 /// Filtro por tipo de movimiento.
 ///
@@ -287,6 +292,8 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
     AppProvider provider,
     InternalTransaction tx,
   ) {
+    final String? receiptPath = _receiptPathFor(tx);
+
     CashBottomSheet.show<void>(
       context,
       builder: (sheetContext) => CashBottomSheet(
@@ -295,6 +302,18 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (receiptPath != null) ...[
+              CashButton(
+                label: sheetContext.t('receipt_view'),
+                icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                type: CashButtonType.outlined,
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _openReceiptViewer(receiptPath);
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             CashButton(
               label: context.t('edit'),
               icon: const Icon(Icons.edit_outlined, size: 20),
@@ -316,6 +335,22 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Ruta local del recibo, sólo si el archivo existe en este dispositivo.
+  String? _receiptPathFor(InternalTransaction tx) {
+    final String? path = ReceiptStorageService.resolve(tx.receiptImageFileName);
+    if (path == null) return null;
+    return File(path).existsSync() ? path : null;
+  }
+
+  void _openReceiptViewer(String path) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReceiptImageViewerScreen(filePath: path),
       ),
     );
   }
@@ -707,9 +742,8 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
                     context.t('history_hint'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: _secondaryText(context),
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: _secondaryText(context)),
                   ),
                 ),
               ],
@@ -1085,6 +1119,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
         ? AppColors.surfaceDark
         : AppColors.surfaceLight;
     final Color border = isDark ? AppColors.borderDark : AppColors.borderLight;
+    final String? receiptPath = _receiptPathFor(tx);
 
     return Material(
       color: surface,
@@ -1105,6 +1140,9 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
           child: CashTransactionTile(
             icon: visual.icon,
             iconColor: visual.color,
+            leading: receiptPath == null
+                ? null
+                : CashReceiptThumbnail(path: receiptPath, accent: visual.color),
             title: title,
             subtitle: cardSubtitle,
             // `CashTransactionTile` antepone el signo `+` / `-` según el signo

@@ -76,13 +76,18 @@ class InternalTransactionAdapter extends TypeAdapter<InternalTransaction> {
       date: fields[4] as DateTime,
       title: fields[5] as String,
       cardId: fields[6] as String?,
+      receiptImageFileName: fields[7] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, InternalTransaction obj) {
+    final String? receiptImageFileName = obj.receiptImageFileName;
+    final bool hasReceipt =
+        receiptImageFileName != null && receiptImageFileName.isNotEmpty;
+
     writer
-      ..writeByte(7)
+      ..writeByte(hasReceipt ? 8 : 7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -97,6 +102,12 @@ class InternalTransactionAdapter extends TypeAdapter<InternalTransaction> {
       ..write(obj.title)
       ..writeByte(6)
       ..write(obj.cardId);
+
+    if (hasReceipt) {
+      writer
+        ..writeByte(7)
+        ..write(receiptImageFileName);
+    }
   }
 
   @override

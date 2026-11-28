@@ -14,6 +14,10 @@ class CashTransactionTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
 
+  /// Reemplaza el icono circular por un widget propio, por ejemplo la
+  /// miniatura de un recibo.
+  final Widget? leading;
+
   const CashTransactionTile({
     super.key,
     required this.icon,
@@ -24,6 +28,7 @@ class CashTransactionTile extends StatelessWidget {
     this.iconColor,
     this.onTap,
     this.trailing,
+    this.leading,
   });
 
   @override
@@ -45,15 +50,16 @@ class CashTransactionTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.11),
-              borderRadius: AppRadius.radiusMd,
-            ),
-            child: Icon(icon, color: accent, size: 22),
-          ),
+          leading ??
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.11),
+                  borderRadius: AppRadius.radiusMd,
+                ),
+                child: Icon(icon, color: accent, size: 22),
+              ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -74,9 +80,8 @@ class CashTransactionTile extends StatelessWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: subtitleColor),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: subtitleColor),
                   ),
                 ],
               ],

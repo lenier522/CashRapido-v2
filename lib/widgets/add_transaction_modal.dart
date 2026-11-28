@@ -6,6 +6,7 @@ import '../providers/app_provider.dart';
 import '../screens/add_card_screen.dart';
 import '../screens/add_category_screen.dart';
 import '../services/localization_service.dart';
+import '../services/receipt_storage_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
@@ -19,6 +20,7 @@ import 'design/cash_card.dart';
 import 'design/cash_empty_state.dart';
 import 'design/cash_icon_button.dart';
 import 'design/cash_input.dart';
+import 'design/cash_receipt_picker.dart';
 import 'design/cash_selector_field.dart';
 
 /// Formulario único de movimientos (gasto e ingreso).
@@ -71,11 +73,20 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
   /// Protección frente a dobles pulsaciones mientras se guarda.
   bool _isSaving = false;
 
+  /// Evita guardar mientras la cámara o la galería están abiertas.
+  bool _isPickingReceipt = false;
+
+  /// Foto del recibo elegida (o ya guardada al editar).
+  late ReceiptSelection _receiptSelection;
+
   bool get _isEditing => widget.transactionToEdit != null;
 
   @override
   void initState() {
     super.initState();
+    _receiptSelection = ReceiptSelection(
+      existingFileName: widget.transactionToEdit?.receiptImageFileName,
+    );
     // If editing, populate fields
     if (widget.transactionToEdit != null) {
       final tx = widget.transactionToEdit!;
@@ -229,6 +240,27 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
         ? AppColors.textPrimaryDark
         : AppColors.white;
 
+    // La foto se copia a la carpeta definitiva sólo al confirmar. Si algo
+    // falla después, se borra la copia nueva y el recibo anterior no cambia.
+    String? receiptImageFileName = _receiptSelection.existingFileName;
+    String? newlySavedReceipt;
+    try {
+      if (_receiptSelection.pickedLocalPath != null) {
+        newlySavedReceipt = await ReceiptStorageService.save(
+          _receiptSelection.pickedLocalPath!,
+        );
+        receiptImageFileName = newlySavedReceipt;
+      } else if (_receiptSelection.removed) {
+        receiptImageFileName = null;
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        _showFeedback(context.t('receipt_save_error'), isError: true);
+      }
+      return;
+    }
+
     if (_isEditing) {
       try {
         await provider.editTransaction(
@@ -237,17 +269,22 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
           newTitle: title,
           newCategoryId: _selectedCategoryId,
           newCurrency: _selectedCurrency,
+          newReceiptImageFileName: receiptImageFileName,
         );
         if (!mounted) return;
+        final String updatedMessage = context.t('form_updated');
         Navigator.pop(context);
         messenger.showSnackBar(
           _resultSnackBar(
-            context.t('form_updated'),
+            updatedMessage,
             background: successBackground,
             foreground: successForeground,
           ),
         );
       } catch (e) {
+        if (newlySavedReceipt != null) {
+          await ReceiptStorageService.delete(newlySavedReceipt);
+        }
         if (!mounted) return;
         setState(() => _isSaving = false);
         _showFeedback(
@@ -268,21 +305,28 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       currency: _selectedCurrency,
       cardId: _selectedCardId,
       date: _selectedDate,
+      receiptImageFileName: receiptImageFileName,
     );
 
-    if (!mounted) return;
+    if (!mounted) {
+      if (error != null && newlySavedReceipt != null) {
+        await ReceiptStorageService.delete(newlySavedReceipt);
+      }
+      return;
+    }
 
     if (error != null) {
+      final String feedback = error == 'cuenta_bloqueada'
+          ? context.t('account_locked_license')
+          : context.t('insufficient_funds');
+      if (newlySavedReceipt != null) {
+        await ReceiptStorageService.delete(newlySavedReceipt);
+      }
       setState(() {
         _isSaving = false;
         _hasAccountError = true;
       });
-      _showFeedback(
-        error == 'cuenta_bloqueada'
-            ? context.t('account_locked_license')
-            : context.t('insufficient_funds'),
-        isError: true,
-      );
+      _showFeedback(feedback, isError: true);
       return;
     }
 
@@ -310,11 +354,12 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       }
     }
 
+    final String savedMessage = context.t('form_saved');
     Navigator.pop(context);
 
     messenger.showSnackBar(
       _resultSnackBar(
-        context.t('form_saved'),
+        savedMessage,
         background: successBackground,
         foreground: successForeground,
       ),
@@ -723,6 +768,20 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       _buildDateRow(),
                       const SizedBox(height: AppSpacing.md),
                       _buildNoteField(),
+                      const SizedBox(height: AppSpacing.xl),
+                      CashReceiptPicker(
+                        initialFileName:
+                            widget.transactionToEdit?.receiptImageFileName,
+                        accentColor: _isExpense
+                            ? AppColors.expense
+                            : AppColors.income,
+                        onChanged: (selection) => _receiptSelection = selection,
+                        onBusyChanged: (busy) {
+                          if (mounted) {
+                            setState(() => _isPickingReceipt = busy);
+                          }
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -767,9 +826,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       : context.t('form_income_hint'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: secondary),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: secondary),
                 ),
               ],
             ),
@@ -882,9 +940,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 context.t('form_category'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             Flexible(
@@ -912,9 +969,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               Expanded(
                 child: Text(
                   _categoryError!,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: AppColors.error),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.error),
                 ),
               ),
             ],
@@ -1041,7 +1097,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
           size: 20,
         ),
         loading: _isSaving,
-        onPressed: _isSaving ? null : _saveTransaction,
+        onPressed: _isSaving || _isPickingReceipt ? null : _saveTransaction,
       ),
     );
   }
@@ -1370,18 +1426,16 @@ class _AccountOption extends StatelessWidget {
                   _title(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   '${card.balance.toFormattedString(2)} ${card.currency}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: secondary),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: secondary),
                 ),
               ],
             ),
@@ -1453,9 +1507,8 @@ class _CategoryOption extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
