@@ -2008,8 +2008,8 @@ class AppProvider with ChangeNotifier {
     // Update Transaction
     final String? receiptImageFileName =
         identical(newReceiptImageFileName, _keepReceipt)
-            ? oldTransaction.receiptImageFileName
-            : newReceiptImageFileName as String?;
+        ? oldTransaction.receiptImageFileName
+        : newReceiptImageFileName as String?;
 
     final updatedTx = InternalTransaction(
       id: oldTransaction.id,
