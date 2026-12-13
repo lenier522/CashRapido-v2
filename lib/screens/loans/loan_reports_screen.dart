@@ -12,6 +12,7 @@ import '../../services/whatsapp_share_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/export_email_helper.dart';
 import '../../utils/number_format_utils.dart';
 import '../../widgets/design/cash_card.dart';
 import '../../widgets/design/cash_chip.dart';
@@ -475,6 +476,29 @@ class LoanReportsScreen extends StatelessWidget {
                 final service = ExportService();
                 final path = await service.exportLoansToExcel(lp.loans);
                 await service.shareFile(path);
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${context.t('error')}: $e'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+          _ExportTile(
+            icon: Icons.mail_outline_rounded,
+            color: AppColors.primary,
+            title: context.t('export_email'),
+            subtitle: context.t('export_email_sub'),
+            onTap: () async {
+              try {
+                final service = ExportService();
+                final path = await service.exportLoansToExcel(lp.loans);
+                if (!context.mounted) return;
+                await sendReportByEmail(context, filePath: path);
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

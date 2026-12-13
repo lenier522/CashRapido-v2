@@ -23,6 +23,8 @@ import '../services/currency_conversion_service.dart';
 import 'dart:async';
 
 import '../models/payment_method.dart';
+import '../services/budget_alert_state.dart';
+import '../services/localization_service.dart';
 import '../services/notification_service.dart';
 import '../services/export_service.dart';
 import '../services/drive_service.dart';
@@ -861,6 +863,14 @@ class AppProvider with ChangeNotifier {
   bool _tipsEnabled = true;
   bool get tipsEnabled => _tipsEnabled;
 
+  bool _budgetAlertsEnabled = true;
+  bool get budgetAlertsEnabled => _budgetAlertsEnabled;
+
+  /// Clave de preferencias donde se guarda qué alertas de presupuesto ya se
+  /// mostraron. El valor es un JSON `{categoryId: "yyyy-M:80|100"}` que se
+  /// reinicia de forma natural al cambiar de mes.
+  static const String _budgetAlertStateKey = 'budget_alert_state';
+
   final NotificationService _notificationService = NotificationService();
 
   // Export
@@ -1288,6 +1298,7 @@ class AppProvider with ChangeNotifier {
       _dailyReminderHour = prefs.getInt('daily_reminder_hour') ?? 9;
       _dailyReminderMinute = prefs.getInt('daily_reminder_minute') ?? 0;
       _tipsEnabled = prefs.getBool('tips_enabled') ?? true;
+      _budgetAlertsEnabled = prefs.getBool('budget_alerts_enabled') ?? true;
       _transferMovilEnabled = prefs.getBool('transfermovil_enabled') ?? false;
 
       // Cargar perfil de Google en caché para disponibilidad inmediata y offline
@@ -1858,6 +1869,11 @@ class AppProvider with ChangeNotifier {
     // Update balance widget if enabled
     _updateWidgetsIfNeeded();
 
+    // Aviso persistente de presupuesto (solo gastos con categoría presupuestada)
+    if (amount < 0) {
+      await _maybeNotifyBudgetExceeded(categoryId);
+    }
+
     return null; // Success
   }
 
@@ -2038,6 +2054,11 @@ class AppProvider with ChangeNotifier {
       );
     }
     notifyListeners();
+
+    // Reevalúa el presupuesto de la categoría afectada tras la edición.
+    if (newAmount < 0) {
+      await _maybeNotifyBudgetExceeded(newCategoryId);
+    }
   }
 
   Future<void> transferBetweenCards({
@@ -2588,6 +2609,84 @@ class AppProvider with ChangeNotifier {
               t.date.year == now.year,
         )
         .fold(0.0, (sum, item) => sum + item.amount.abs());
+  }
+
+  /// Publica una notificación persistente cuando el gasto del mes en
+  /// [categoryId] alcanza el 80 % o el 100 % de su presupuesto.
+  ///
+  /// Solo se muestra una vez por nivel y por mes: el estado se guarda en
+  /// `SharedPreferences` con el período (`yyyy-M`) incluido, de modo que al
+  /// cambiar de mes las alertas vuelven a estar disponibles sin limpieza
+  /// manual. No hace nada si las notificaciones o las alertas de presupuesto
+  /// están desactivadas.
+  Future<void> _maybeNotifyBudgetExceeded(String categoryId) async {
+    if (!_notificationsEnabled || !_budgetAlertsEnabled) return;
+
+    final int index = _categories.indexWhere((c) => c.id == categoryId);
+    if (index == -1) return;
+
+    final Category category = _categories[index];
+    final double? budget = category.monthlyBudget;
+    if (budget == null || budget <= 0) return;
+
+    final double spent = getSpentForCategoryThisMonth(categoryId);
+    if (spent < budget * 0.8) return;
+
+    final int level = spent >= budget ? 100 : 80;
+    final DateTime now = DateTime.now();
+    final String period = '${now.year}-${now.month}';
+
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final Map<String, dynamic> state = _decodeBudgetAlertState(prefs);
+    final String? previous = state[categoryId] as String?;
+    // Solo se notifica cuando se cruza un nivel nuevo (80 -> 100).
+    if (!BudgetAlertState.isNewLevel(
+      previous: previous,
+      period: period,
+      level: level,
+    )) {
+      return;
+    }
+
+    state[categoryId] =
+        BudgetAlertState.entryFor(now: now, level: level);
+    await prefs.setString(_budgetAlertStateKey, jsonEncode(state));
+
+    final String langCode = _currentLocale?.languageCode ?? 'es';
+    await _notificationService.showBudgetAlert(
+      langCode: langCode,
+      categoryId: categoryId,
+      categoryName: _localizedCategoryName(category, langCode),
+      spent: spent,
+      budget: budget,
+      exceeded: level >= 100,
+    );
+  }
+
+  /// Nombre de la categoría en el idioma activo.
+  ///
+  /// Las categorías por defecto guardan su nombre en español en Hive y la
+  /// interfaz las traduce por el id (`cat_food`); la notificación debe usar el
+  /// mismo texto que la pantalla. Las categorías creadas por el usuario no
+  /// tienen clave de traducción y conservan su nombre.
+  String _localizedCategoryName(Category category, String langCode) {
+    if (!category.id.startsWith('cat_')) return category.name;
+    final String translated = AppLocalizations.getString(langCode, category.id);
+    return translated == category.id ? category.name : translated;
+  }
+
+  Map<String, dynamic> _decodeBudgetAlertState(SharedPreferences prefs) {
+    final String? raw = prefs.getString(_budgetAlertStateKey);
+    if (raw == null || raw.isEmpty) return <String, dynamic>{};
+    try {
+      final Object? decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {
+      // Estado corrupto: se descarta y las alertas vuelven a evaluarse.
+    }
+    return <String, dynamic>{};
   }
 
   double getIncomeThisMonth(String currency, {String? cardId}) {
@@ -3407,6 +3506,20 @@ class AppProvider with ChangeNotifier {
       } else {
         await _notificationService.cancelMotivationalTips();
       }
+    }
+    notifyListeners();
+  }
+
+  Future<void> setBudgetAlertsEnabled(bool enabled) async {
+    _budgetAlertsEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('budget_alerts_enabled', enabled);
+
+    if (!enabled) {
+      // Retira las alertas ya publicadas para no dejar avisos obsoletos.
+      await _notificationService.cancelBudgetAlerts(
+        _categories.where((c) => c.monthlyBudget != null).map((c) => c.id),
+      );
     }
     notifyListeners();
   }

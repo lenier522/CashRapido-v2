@@ -8,6 +8,14 @@
   - Este archivo se lee directamente desde la app: respeta el formato exacto.
 -->
 
+## [2.11.0] – 2026-12-13
+
+- Envío de informes por correo desde Estadísticas, Mi Cuenta, Cierres del negocio y Reportes de préstamos, con el PDF/Excel adjunto o el selector nativo como respaldo.
+- Alertas persistentes cuando una categoría alcanza el 80 % o supera su presupuesto mensual, con acción rápida "Ver gastos".
+- Interruptor para activar o desactivar las alertas de presupuesto en la configuración de notificaciones.
+- Las alertas de presupuesto no se repiten dentro del mismo mes y se reinician al cambiar de mes.
+- El nombre de la categoría en la alerta se muestra en el idioma activo (español, inglés o francés).
+
 ## [2.10.2] – 2026-11-28
 
 - Fotos de recibo para gastos personales y del negocio: cámara o galería, vista previa con zoom y sincronización en la nube.

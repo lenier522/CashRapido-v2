@@ -11,6 +11,7 @@ import '../../services/whatsapp_share_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/export_email_helper.dart';
 import '../../widgets/design/cash_button.dart';
 import '../../widgets/design/cash_dialog.dart';
 import '../../widgets/design/cash_nav_group.dart';
@@ -122,6 +123,16 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                         _export('whatsapp');
                       },
                     ),
+                  if (provider.canExportPDF)
+                    CashNavRow(
+                      icon: Icons.mail_outline_rounded,
+                      title: context.t('export_email'),
+                      subtitle: context.t('export_email_sub'),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _export('email');
+                      },
+                    ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
               ),
@@ -163,6 +174,10 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
         } else {
           CashSnack.error(context, context.t('whatsapp_not_available'));
         }
+        return;
+      }
+      if (format == 'email') {
+        await sendReportByEmail(context, filePath: path);
         return;
       }
       await provider.shareFile(path);

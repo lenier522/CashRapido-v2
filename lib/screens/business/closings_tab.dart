@@ -14,6 +14,7 @@ import '../../services/whatsapp_share_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/export_email_helper.dart';
 import '../../widgets/design/cash_amount_input.dart';
 import '../../widgets/design/cash_bottom_sheet.dart';
 import '../../widgets/design/cash_button.dart';
@@ -397,6 +398,7 @@ class _ClosingExportButtonsState extends State<_ClosingExportButtons> {
   bool _exportingPdf = false;
   bool _exportingXls = false;
   bool _exportingWhatsApp = false;
+  bool _exportingEmail = false;
   final _exportService = ExportService();
 
   String get _businessName =>
@@ -489,6 +491,36 @@ class _ClosingExportButtonsState extends State<_ClosingExportButtons> {
     }
   }
 
+  /// Genera el PDF del cierre y lo entrega al cliente de correo del usuario.
+  Future<void> _sendPdfByEmail() async {
+    final String businessName = _businessName;
+    final String mainCurrency = _mainCurrency;
+    setState(() => _exportingEmail = true);
+    try {
+      final String path = await _exportService.exportBusinessClosingToPDF(
+        closing: widget.closing,
+        businessName: businessName,
+        mainCurrency: mainCurrency,
+      );
+      if (!mounted) return;
+      await sendReportByEmail(
+        context,
+        filePath: path,
+        subject:
+            '${context.t('email_report_subject')} · ${widget.closing.period}',
+      );
+    } catch (e) {
+      if (mounted) {
+        CashSnack.error(
+          context,
+          '${context.t('closing_export_pdf_error')}: $e',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exportingEmail = false);
+    }
+  }
+
   void _showSuccessBar(String label, String path) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -572,6 +604,22 @@ class _ClosingExportButtonsState extends State<_ClosingExportButtons> {
                 color: AppColors.whatsapp,
               ),
               onPressed: _exportingWhatsApp ? null : _sendPdfToWhatsApp,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: CashButton(
+              label: context.t('export_email'),
+              type: CashButtonType.outlined,
+              height: 46,
+              loading: _exportingEmail,
+              icon: const Icon(
+                Icons.mail_outline_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              onPressed: _exportingEmail ? null : _sendPdfByEmail,
             ),
           ),
         ],

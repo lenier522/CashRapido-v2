@@ -2,13 +2,30 @@
 
 Mejoras y nuevas funcionalidades propuestas para futuras versiones.
 
+**Leyenda:** ✅ Implementado · 🟡 Parcial · ⏳ Pendiente
+
+---
+
+## Resumen de estado
+
+| # | Funcionalidad | Estado | Prioridad |
+|---|---------------|:------:|:---------:|
+| 1 | Metas de Ahorro | ⏳ Pendiente | Alta |
+| 2 | Presupuestos vs Realidad | ✅ Implementado | Alta |
+| 3 | Importación de Estados de Cuenta (CSV/OFX) | ⏳ Pendiente | Alta |
+| 4 | Dashboard de Patrimonio Neto | ⏳ Pendiente | Media |
+| 5 | Programación de Tema Oscuro | ⏳ Pendiente | Media |
+| 6 | Escáner de Código de Barras para Productos | ✅ Implementado | Media |
+| 7 | Envío de Reportes por Correo | ✅ Implementado | Media |
+| 8 | Notificaciones de Presupuesto Excedido | ✅ Implementado | Alta |
+
 ---
 
 ## 1. Metas de Ahorro
 
-**Estado:** Pendiente | **Prioridad:** Alta
+**Estado:** ⏳ Pendiente | **Prioridad:** Alta
 
-Actualmente existe un `StreakCalendarScreen` que registra la racha de inicios de sesión, pero no hay un sistema de metas de ahorro.
+Actualmente existe un `StreakCalendarScreen` que registra la racha de inicios de sesión y las cuentas de tipo ahorro (`AccountTypes.savings`) con rendimiento, pero no hay un sistema de metas de ahorro con objetivo y progreso.
 
 ### Implementación sugerida
 
@@ -26,29 +43,24 @@ Actualmente existe un `StreakCalendarScreen` que registra la racha de inicios de
 
 ## 2. Presupuestos vs Realidad
 
-**Estado:** Pendiente | **Prioridad:** Alta
+**Estado:** ✅ Implementado | **Prioridad:** Alta
 
-El modelo `Category` ya incluye el campo `monthlyBudget` pero no hay una pantalla que compare lo presupuestado vs lo gastado.
+Implementado dentro de `lib/screens/stats_screen.dart`:
 
-### Implementación sugerida
+- Gráfica mensual de presupuestos con `_buildBudgetChart` (máximo 6 categorías visibles).
+- Comparación por categoría: presupuesto, gastado, restante/excedido y porcentaje usado.
+- Barra de progreso con color dinámico mediante `_buildBudgetProgress` y `CashProgressBar`.
+- Edición rápida del presupuesto desde la misma pantalla con `_showEditBudgetDialog`.
+- Validación y avisos al registrar gastos que superan el 80% o el 100% del presupuesto en `lib/widgets/add_transaction_modal.dart`.
 
-- Nueva sección en `StatsScreen` o pantalla dedicada `budget_comparison_screen.dart`.
-- Para cada categoría con `monthlyBudget > 0`, mostrar:
-  - Presupuesto mensual.
-  - Total gastado en el mes actual.
-  - Porcentaje usado.
-  - Barra de progreso con color dinámico (verde < 70%, amarillo < 90%, rojo ≥ 90%).
-- Alerta visual cuando una categoría excede el presupuesto (icono de advertencia, texto en rojo).
-
-### Datos existentes
-- `Category.monthlyBudget` — presupuesto definido por el usuario.
-- `InternalTransaction` — filtrado por `categoryId` y fecha del mes actual.
+### Trabajo restante
+- Ninguno funcional. La alerta persistente por notificación local está cubierta en el punto 8.
 
 ---
 
 ## 3. Importación de Estados de Cuenta (CSV/OFX)
 
-**Estado:** Pendiente | **Prioridad:** Alta
+**Estado:** ⏳ Pendiente | **Prioridad:** Alta
 
 Permitir a los usuarios importar extractos bancarios en formato CSV o OFX para evitar el registro manual de transacciones.
 
@@ -61,14 +73,15 @@ Permitir a los usuarios importar extractos bancarios en formato CSV o OFX para e
 - Vista previa de transacciones detectadas antes de importar.
 - Detección de duplicados para evitar transacciones repetidas.
 
-### Dependencias
-- Ninguna nueva. `file_picker` ya está incluido.
+### Datos existentes
+- `file_picker` ya está incluido.
+- `ExportService.exportLoansToCSV` solo exporta préstamos; no existe parseador de importación.
 
 ---
 
 ## 4. Dashboard de Patrimonio Neto
 
-**Estado:** Pendiente | **Prioridad:** Media
+**Estado:** ⏳ Pendiente | **Prioridad:** Media
 
 Pantalla que muestre la evolución del patrimonio neto del usuario en el tiempo: (Activos - Pasivos).
 
@@ -79,7 +92,7 @@ Pantalla que muestre la evolución del patrimonio neto del usuario en el tiempo:
 - **Pasivos:** Saldo pendiente de préstamos (`Loan.remainingAmount`).
 - **Patrimonio Neto:** Activos - Pasivos.
 - Gráfico de líneas con `fl_chart` mostrando la evolución mensual.
-- snapshot mensual automático (guardar fecha + valor del patrimonio cada mes en Hive).
+- Snapshot mensual automático (guardar fecha + valor del patrimonio cada mes en Hive).
 
 ### Datos existentes
 - `AccountCard.balance` — saldo de tarjetas.
@@ -90,9 +103,11 @@ Pantalla que muestre la evolución del patrimonio neto del usuario en el tiempo:
 
 ## 5. Programación de Tema Oscuro
 
-**Estado:** Pendiente | **Prioridad:** Media
+**Estado:** ⏳ Pendiente | **Prioridad:** Media
 
 Permitir que el dark mode se active y desactive automáticamente a horas configurables por el usuario.
+
+Actualmente `SettingsScreen` solo ofrece el interruptor manual de modo oscuro y `AppProvider.themeMode` guarda la preferencia.
 
 ### Implementación sugerida
 
@@ -101,64 +116,66 @@ Permitir que el dark mode se active y desactive automáticamente a horas configu
   - "Hora de inicio" (TimePicker).
   - "Hora de fin" (TimePicker).
 - En `AppProvider`, agregar un `Timer` periódico (cada minuto) que verifique la hora actual y cambie `themeMode` automáticamente.
-- Si el usuario establece una hora personalizada manualmente, desactivar la programación automática.
+- Si el usuario establece un horario manual, desactivar la programación automática.
 
 ### Código existente
-- `AppProvider.themeMode` ya controla el tema. Solo agregar lógica de temporizador.
+- `AppProvider.themeMode` y `setThemeMode` ya controlan el tema. Solo falta la lógica de temporizador y su persistencia.
 
 ---
 
 ## 6. Escáner de Código de Barras para Productos
 
-**Estado:** Pendiente | **Prioridad:** Media
+**Estado:** ✅ Implementado | **Prioridad:** Media
 
-El módulo de negocio maneja inventario de productos. Agregar escaneo de códigos de barras para agilizar la entrada de productos y las ventas POS.
+Implementado para el módulo de negocio:
 
-### Implementación sugerida
+- Pantalla `lib/screens/business/barcode_scanner_screen.dart`.
+- Integración en el POS (`lib/screens/business/pos_screen.dart`) con escaneo continuo para agregar productos al carrito.
+- Integración en `lib/screens/business/product_form_screen.dart`: botón de escaneo que rellena el SKU y evita la entrada manual.
 
-- Usar `camera` (ya incluido) o agregar `mobile_scanner` / `flutter_barcode_scanner`.
-- Nueva pantalla `barcode_scanner_screen.dart`.
-- En el POS (`pos_screen.dart`), agregar botón de escáner para agregar productos rápidamente.
-- En `product_form_screen.dart`, opción de escanear en lugar de escribir el SKU manualmente.
-- Al escanear en POS, buscar producto por código de barras y agregarlo automáticamente al carrito.
-
-### Dependencias
-- `camera` ya incluido. Opcional: `mobile_scanner` (más especializado para códigos de barras).
+### Trabajo restante
+- Ninguno funcional. Opcional: validar compatibilidad con más formatos de código en dispositivos de gama baja.
 
 ---
 
 ## 7. Envío de Reportes por Correo
 
-**Estado:** Pendiente | **Prioridad:** Media
+**Estado:** ✅ Implementado | **Prioridad:** Media
 
-La exportación a PDF y Excel ya existe. Agregar la opción de enviar el reporte directamente por correo electrónico.
+Implementado sobre la generación de PDF/Excel existente:
 
-### Implementación sugerida
+- `lib/services/report_email_service.dart` — `ReportEmailService.send` abre el compositor de correo con asunto y cuerpo (`mailto:`); si el dispositivo no tiene cliente de correo, entrega el archivo al selector nativo con `share_plus`.
+- `lib/utils/export_email_helper.dart` — `sendReportByEmail` centraliza el flujo y muestra el resultado localizado (`email_opened`, `email_fallback_shared`, `email_not_available`).
+- Acción "Enviar por correo" en:
+  - Mi Cuenta → exportación PDF/Excel.
+  - Cierres del negocio → PDF del cierre.
+  - Reportes de préstamos → Excel.
+  - Estadísticas → resumen de texto de la vista activa.
+- Traducciones en español, inglés y francés (`export_email`, `export_email_sub`, `email_*`).
 
-- En `ExportService`, después de generar el archivo, agregar un método `shareViaEmail(filePath)`.
-- Usar `url_launcher` (ya incluido) con el esquema `mailto:` para abrir el cliente de correo con el archivo adjunto.
-- Alternativa: usar `share_plus` (ya incluido) que permite compartir archivos con cualquier app, incluyendo correo.
-- En las pantallas de exportación, agregar botón "Compartir" o "Enviar por correo" junto al de "Guardar".
+### Limitación conocida
+- `mailto:` no admite adjuntos: el archivo se entrega al selector nativo, desde donde el usuario puede elegir su app de correo. La app nunca afirma que el correo se envió, solo que se abrió el compositor o el selector.
 
 ### Código existente
-- `ExportService` — ya genera Excel y PDF.
+- `ExportService` — genera Excel y PDF.
+- `WhatsAppShareService` — comparte texto y archivos por WhatsApp.
+- `official_links.dart` — `LinkLauncher.email` usa `mailto:`.
 - `share_plus` — ya incluido para compartir archivos.
 
 ---
 
 ## 8. Notificaciones de Presupuesto Excedido
 
-**Estado:** Pendiente | **Prioridad:** Alta
+**Estado:** ✅ Implementado | **Prioridad:** Alta
 
-Disparar una notificación local cuando una categoría supera su presupuesto mensual.
+Implementado sobre los avisos inmediatos (SnackBar) que ya existían al registrar un gasto:
 
-### Implementación sugerida
-
-- En `AppProvider`, después de agregar o editar una transacción, verificar si alguna categoría con `monthlyBudget > 0` ha excedido el presupuesto.
-- Calcular: suma de transacciones del mes actual para la categoría vs `monthlyBudget`.
-- Si se excede, disparar notificación usando `NotificationService` (ya existente).
-- Agregar configuración en `NotificationSettingsScreen` para activar/desactivar esta alerta.
-- Notificación con acción rápida "Ver gastos" que navegue a la categoría específica.
+- `AppProvider._maybeNotifyBudgetExceeded` evalúa el gasto del mes tras `addTransaction` y `editTransaction`.
+- Deduplicación por categoría y mes en `SharedPreferences` (`budget_alert_state`, JSON `{categoryId: "yyyy-M:nivel"}`) mediante `lib/services/budget_alert_state.dart`; solo se notifica al cruzar un nivel nuevo (80 % → 100 %).
+- `NotificationService.showBudgetAlert` publica una notificación local persistente en el canal `budget_alerts`, con acción rápida "Ver gastos" y payload `budget:<categoryId>`.
+- El toque abre `AllTransactionsScreen` filtrado por esa categoría (también en arranque en frío y tras desbloquear la app).
+- Interruptor en `NotificationSettingsScreen` ligado a `setBudgetAlertsEnabled`; al desactivarlo se cancelan las alertas publicadas.
+- Nombre de categoría localizado (ES/EN/FR) y textos `notif_budget_*` en los tres idiomas.
 
 ### Datos existentes
 - `Category.monthlyBudget` — presupuesto de la categoría.
@@ -168,19 +185,31 @@ Disparar una notificación local cuando una categoría supera su presupuesto men
 
 ---
 
-## Criterios para Priorización
+## Ya implementado fuera del roadmap
 
-| Característica | Esfuerzo | Impacto | Prioridad |
-|----------------|:--------:|:-------:|:---------:|
-| Metas de Ahorro | Medio | Alto | Alta |
-| Presupuestos vs Realidad | Bajo | Alto | Alta |
-| Importación CSV/OFX | Alto | Alto | Alta |
-| Notif. Presupuesto Excedido | Bajo | Alto | Alta |
-| Patrimonio Neto | Medio | Medio | Media |
-| Tema Oscuro Programado | Bajo | Medio | Media |
-| Escáner Código Barras | Medio | Medio | Media |
-| Envío Reportes por Correo | Bajo | Medio | Media |
+Funciones entregadas en versiones recientes que no estaban listadas originalmente:
+
+- **Fotos de recibos** para gastos personales y de negocio (cámara/galería, vista previa, zoom y sincronización con Supabase Storage).
+- **Historial de tasas de cambio** local (máximo 300 registros, con variación porcentual normalizada y acción de limpieza).
+- **Envío de informes por WhatsApp** (resumen de texto y PDF) desde Estadísticas, Préstamos, Cierres del negocio y Mi Cuenta.
+- **Respaldos cifrados controlados por el usuario** (AES-256-GCM + PBKDF2, formato `.crbak`, sin almacenar la contraseña).
+- **Exportación de préstamos a CSV** desde el módulo de reportes.
 
 ---
 
-*Última actualización: Junio 2026*
+## Criterios para Priorización
+
+| Característica | Estado | Esfuerzo | Impacto | Prioridad |
+|----------------|:------:|:--------:|:-------:|:---------:|
+| Metas de Ahorro | ⏳ | Medio | Alto | Alta |
+| Presupuestos vs Realidad | ✅ | Bajo | Alto | Alta |
+| Importación CSV/OFX | ⏳ | Alto | Alto | Alta |
+| Notif. Presupuesto Excedido | ✅ | Bajo | Alto | Alta |
+| Patrimonio Neto | ⏳ | Medio | Medio | Media |
+| Tema Oscuro Programado | ⏳ | Bajo | Medio | Media |
+| Escáner Código Barras | ✅ | Medio | Medio | Media |
+| Envío Reportes por Correo | ✅ | Bajo | Medio | Media |
+
+---
+
+*Última actualización: Diciembre 2026*

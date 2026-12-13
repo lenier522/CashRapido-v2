@@ -38,14 +38,21 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'services/app_info.dart';
 import 'services/cloud_sync_service.dart';
 import 'services/localization_service.dart';
+import 'services/notification_service.dart';
 import 'services/receipt_storage_service.dart';
 import 'services/supabase_service.dart';
 import 'services/trial_service.dart';
+import 'screens/all_transactions_screen.dart';
 
 import 'providers/business_provider.dart';
 import 'providers/loan_provider.dart';
 
 import 'theme/app_theme.dart';
+
+/// Navegador raíz. Permite abrir pantallas desde eventos globales (por
+/// ejemplo, la acción "Ver gastos" de una alerta de presupuesto) sin depender
+/// de un `BuildContext` concreto.
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -162,6 +169,8 @@ class MyApp extends StatelessWidget {
           title: 'CashRapido',
           debugShowCheckedModeBanner: false,
 
+          navigatorKey: appNavigatorKey,
+
           themeAnimationDuration: const Duration(milliseconds: 400),
 
           themeAnimationCurve: Curves.easeInOut,
@@ -270,6 +279,10 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     });
     _listenToAuthChanges();
     _checkAuthentication();
+    // Abre el historial filtrado cuando el usuario toca "Ver gastos" en una
+    // alerta de presupuesto. Si aún no está autenticado, la categoría queda
+    // pendiente y se abre al desbloquear la app.
+    NotificationService.budgetAlertTap.addListener(_maybeOpenPendingBudgetAlert);
     // Copia en la nube: escucha los cambios de los tres proveedores para
     // guardar el paquete del usuario unos segundos después de cada edición.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -751,15 +764,39 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
       );
     }
 
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeOpenPendingBudgetAlert(),
+    );
     return widget.seenOnboarding
         ? const MainScreen()
         : const OnboardingScreen();
+  }
+
+  /// Si hay una alerta de presupuesto pendiente y la app ya está desbloqueada,
+  /// abre el historial filtrado por esa categoría.
+  void _maybeOpenPendingBudgetAlert() {
+    final String? categoryId = NotificationService.budgetAlertTap.value;
+    if (categoryId == null) return;
+    if (!_isAuthenticated || !widget.seenOnboarding) return;
+
+    final NavigatorState? navigator = appNavigatorKey.currentState;
+    if (navigator == null) return;
+
+    NotificationService.budgetAlertTap.value = null;
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AllTransactionsScreen(initialCategoryId: categoryId),
+      ),
+    );
   }
 
   @override
   void dispose() {
     _trialTimer?.cancel();
     _authSubscription?.cancel();
+    NotificationService.budgetAlertTap.removeListener(
+      _maybeOpenPendingBudgetAlert,
+    );
     WidgetsBinding.instance.removeObserver(this);
     _pinController.dispose();
     _passwordController.dispose();

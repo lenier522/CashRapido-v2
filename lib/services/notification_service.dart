@@ -15,6 +15,16 @@ class NotificationService {
 
   bool _initialized = false;
 
+  /// Categoría pendiente de abrir cuando el usuario toca la acción
+  /// "Ver gastos" de una alerta de presupuesto.
+  ///
+  /// Se expone como [ValueNotifier] porque el toque puede ocurrir antes de que
+  /// la pantalla principal esté montada (arranque en frío) o mientras la app
+  /// está bloqueada. La pantalla principal la consume una vez autenticada.
+  static final ValueNotifier<String?> budgetAlertTap = ValueNotifier<String?>(
+    null,
+  );
+
   Future<void> initialize() async {
     if (_initialized) return;
 
@@ -34,12 +44,28 @@ class NotificationService {
       onDidReceiveNotificationResponse: _onNotificationTap,
     );
 
+    // Si la app se abrió desde una notificación (arranque en frío), el toque
+    // no llega por el callback sino por los detalles de lanzamiento.
+    try {
+      final launchDetails = await _notifications
+          .getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp ?? false) {
+        final response = launchDetails!.notificationResponse;
+        if (response != null) _onNotificationTap(response);
+      }
+    } catch (_) {
+      // En plataformas sin soporte de lanzamiento simplemente se ignora.
+    }
+
     _initialized = true;
   }
 
   void _onNotificationTap(NotificationResponse response) {
-    // Handle notification tap (open app)
-    debugPrint('Notification tapped: ${response.payload}');
+    final String? payload = response.payload;
+    debugPrint('Notification tapped: $payload');
+    if (payload != null && payload.startsWith('budget:')) {
+      budgetAlertTap.value = payload.substring('budget:'.length);
+    }
   }
 
   // Request notification permissions (Android 13+)
@@ -319,5 +345,90 @@ class NotificationService {
     if (!_initialized) return;
     final notificationId = (loanId.hashCode + installmentNumber) & 0x7FFFFFFF;
     await _notifications.cancel(notificationId);
+  }
+
+  /// Identificador estable y positivo para la alerta de una categoría.
+  ///
+  /// Se reserva el bit alto para no chocar con los identificadores fijos de
+  /// recordatorios (0, 1, 10-12) ni con los de préstamos. Se usa un hash propio
+  /// (FNV-1a) en lugar de `String.hashCode` para que el id no cambie entre
+  /// ejecuciones: de lo contrario una alerta publicada antes de reiniciar la
+  /// app no podría cancelarse después.
+  int _budgetNotificationId(String categoryId) =>
+      0x40000000 | (_stableHash(categoryId) & 0x0FFFFFFF);
+
+  int _stableHash(String value) {
+    int hash = 0x811C9DC5;
+    for (final int codeUnit in value.codeUnits) {
+      hash ^= codeUnit;
+      hash = (hash * 0x01000193) & 0x7FFFFFFF;
+    }
+    return hash;
+  }
+
+  /// Publica de inmediato una alerta de presupuesto para [categoryId].
+  ///
+  /// El mensaje se localiza con las claves `notif_budget_*`. La notificación
+  /// incluye la acción "Ver gastos" y un payload `budget:<categoryId>` que la
+  /// pantalla principal usa para abrir el historial filtrado por categoría.
+  Future<void> showBudgetAlert({
+    required String langCode,
+    required String categoryId,
+    required String categoryName,
+    required double spent,
+    required double budget,
+    required bool exceeded,
+  }) async {
+    if (!_initialized) return;
+
+    final String title = AppLocalizations.getString(
+      langCode,
+      exceeded ? 'notif_budget_exceeded_title' : 'notif_budget_warning_title',
+    );
+    final String template = AppLocalizations.getString(
+      langCode,
+      exceeded ? 'notif_budget_exceeded_body' : 'notif_budget_warning_body',
+    );
+    final String body = template
+        .replaceAll('{category}', categoryName)
+        .replaceAll('{spent}', spent.toStringAsFixed(2))
+        .replaceAll('{budget}', budget.toStringAsFixed(2));
+    final String actionLabel = AppLocalizations.getString(
+      langCode,
+      'notif_budget_view',
+    );
+
+    await _notifications.show(
+      _budgetNotificationId(categoryId),
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'budget_alerts',
+          'Alertas de Presupuesto',
+          channelDescription:
+              'Avisos cuando una categoría supera su presupuesto mensual',
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+          actions: <AndroidNotificationAction>[
+            AndroidNotificationAction(
+              'view_expenses',
+              actionLabel,
+              showsUserInterface: true,
+            ),
+          ],
+        ),
+      ),
+      payload: 'budget:$categoryId',
+    );
+  }
+
+  /// Cancela las alertas de presupuesto de las categorías indicadas.
+  Future<void> cancelBudgetAlerts(Iterable<String> categoryIds) async {
+    if (!_initialized) return;
+    for (final String categoryId in categoryIds) {
+      await _notifications.cancel(_budgetNotificationId(categoryId));
+    }
   }
 }

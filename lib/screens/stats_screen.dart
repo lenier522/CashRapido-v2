@@ -12,6 +12,7 @@ import '../services/whatsapp_share_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import '../utils/export_email_helper.dart';
 import '../utils/icon_constants.dart';
 import '../utils/number_format_utils.dart';
 import '../widgets/design/cash_button.dart';
@@ -372,6 +373,12 @@ class _StatsScreenState extends State<StatsScreen> {
               iconColor: AppColors.whatsapp,
               tooltip: context.t('whatsapp_send_report'),
               onPressed: () => _sendStatsToWhatsApp(context, provider),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            CashIconButton(
+              icon: Icons.mail_outline_rounded,
+              tooltip: context.t('export_email'),
+              onPressed: () => _sendStatsByEmail(context, provider),
             ),
             const SizedBox(width: AppSpacing.xs),
             _buildViewMenu(context),
@@ -3155,6 +3162,22 @@ class _StatsScreenState extends State<StatsScreen> {
     } else {
       CashSnack.error(context, context.t('whatsapp_not_available'));
     }
+  }
+
+  /// Envía el resumen de la vista activa al cliente de correo del usuario.
+  ///
+  /// Usa el mismo texto que la hoja nativa y WhatsApp: no incluye datos
+  /// sensibles, sólo cifras agregadas del período visible.
+  Future<void> _sendStatsByEmail(
+    BuildContext context,
+    AppProvider provider,
+  ) async {
+    await sendReportByEmail(
+      context,
+      subject:
+          '${context.t('email_report_subject')} · ${_viewLabel(context, _view)}',
+      body: _shareText(context, provider),
+    );
   }
 
   /// Texto del resumen según el apartado activo.

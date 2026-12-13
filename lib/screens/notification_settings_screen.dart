@@ -140,6 +140,12 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     setState(() {});
   }
 
+  Future<void> _toggleBudgetAlerts(AppProvider provider, bool val) async {
+    await provider.setBudgetAlertsEnabled(val);
+    if (!mounted) return;
+    setState(() {});
+  }
+
   void _showPermissionDialog() {
     showDialog(
       context: context,
@@ -305,6 +311,24 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                           value: provider.tipsEnabled,
                           activeThumbColor: Theme.of(context).colorScheme.primary,
                           onChangedAsync: (val) => _toggleTips(provider, val),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  CashSection(
+                    title: context.t('notif_budget_section'),
+                    child: _group(context, [
+                      _tile(
+                        context,
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: context.t('notif_budget'),
+                        subtitle: context.t('notif_budget_desc'),
+                        trailing: SmoothSwitch(
+                          value: provider.budgetAlertsEnabled,
+                          activeThumbColor: Theme.of(context).colorScheme.primary,
+                          onChangedAsync: (val) =>
+                              _toggleBudgetAlerts(provider, val),
                         ),
                       ),
                     ]),

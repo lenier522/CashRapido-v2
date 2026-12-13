@@ -69,7 +69,17 @@ class _HistoryEntry {
 class AllTransactionsScreen extends StatefulWidget {
   final String? initialCardId;
 
-  const AllTransactionsScreen({super.key, this.initialCardId});
+  /// Categoría por la que se abre el historial ya filtrado.
+  ///
+  /// La usan las alertas de presupuesto ("Ver gastos") para llevar al usuario
+  /// directamente a los movimientos de la categoría que se excedió.
+  final String? initialCategoryId;
+
+  const AllTransactionsScreen({
+    super.key,
+    this.initialCardId,
+    this.initialCategoryId,
+  });
 
   @override
   State<AllTransactionsScreen> createState() => _AllTransactionsScreenState();
@@ -103,6 +113,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
   static const int _maxRangeDays = 30;
 
   String? _selectedCardId;
+  String? _selectedCategoryId;
   _TxTypeFilter _typeFilter = _TxTypeFilter.all;
 
   /// Período consultado. Siempre definido: arranca en los últimos 30 días
@@ -116,6 +127,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
   void initState() {
     super.initState();
     _selectedCardId = widget.initialCardId;
+    _selectedCategoryId = widget.initialCategoryId;
     _dateRange = _defaultRange();
   }
 
@@ -145,12 +157,14 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
   /// vista al conjunto completo del período, sin tocar el rango seleccionado.
   bool get _hasActiveFilters =>
       _selectedCardId != null ||
+      _selectedCategoryId != null ||
       _typeFilter != _TxTypeFilter.all ||
       _query.trim().isNotEmpty;
 
   void _clearFilters() {
     setState(() {
       _selectedCardId = null;
+      _selectedCategoryId = null;
       _typeFilter = _TxTypeFilter.all;
       _query = '';
       _searchController.clear();
@@ -209,6 +223,10 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
 
     if (_selectedCardId != null) {
       result = result.where((t) => t.cardId == _selectedCardId);
+    }
+
+    if (_selectedCategoryId != null) {
+      result = result.where((t) => t.categoryId == _selectedCategoryId);
     }
 
     switch (_typeFilter) {
@@ -675,6 +693,14 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
                 context.t('expense'),
                 AppColors.expense,
               ),
+              if (_selectedCategoryId != null)
+                CashChip(
+                  label: _selectedCategoryLabel(context, provider),
+                  selected: true,
+                  icon: Icons.close_rounded,
+                  onTap: () =>
+                      setState(() => _selectedCategoryId = null),
+                ),
               if (_hasActiveFilters)
                 CashChip(
                   label: context.t('clear_filters'),
@@ -1060,6 +1086,19 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
         ? card.cardNumber.substring(card.cardNumber.length - 4)
         : '****';
     return '$bankName $last4';
+  }
+
+  /// Nombre visible de la categoría filtrada, o su clave traducida.
+  String _selectedCategoryLabel(BuildContext context, AppProvider provider) {
+    final String id = _selectedCategoryId!;
+    if (id.startsWith('cat_')) {
+      final String translated = context.t(id);
+      if (translated != id) return translated;
+    }
+    for (final Category category in provider.categories) {
+      if (category.id == id) return category.name;
+    }
+    return id;
   }
 
   Widget _buildDateHeader(BuildContext context, DateTime day) {
