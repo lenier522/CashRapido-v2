@@ -8,6 +8,15 @@
   - Este archivo se lee directamente desde la app: respeta el formato exacto.
 -->
 
+## [2.11.1] – 2026-12-13
+
+- Metas de ahorro con objetivo, progreso, fecha límite opcional y aportes o retiros, accesibles desde Perfil → Funciones principales.
+- Importación de estados de cuenta CSV y OFX/QFX con vista previa, categorización automática y detección de duplicados.
+- Dashboard de patrimonio neto que suma cuentas, inventario a precio de venta y préstamos por cobrar.
+- Foto mensual del patrimonio con gráfico de evolución de los últimos 12 meses.
+- Programación del modo oscuro con hora de inicio y fin, incluso en franjas que cruzan medianoche.
+- Textos nuevos en español, inglés y francés.
+
 ## [2.11.0] – 2026-12-13
 
 - Envío de informes por correo desde Estadísticas, Mi Cuenta, Cierres del negocio y Reportes de préstamos, con el PDF/Excel adjunto o el selector nativo como respaldo.

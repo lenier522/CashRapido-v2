@@ -44,6 +44,7 @@ import 'dart:ui' as ui;
 import '../services/backup_service.dart';
 import '../licences/apklis.dart';
 import '../licences/art_pay.dart';
+import '../licences/license_expiry.dart';
 import '../licences/license_type.dart';
 import '../services/trial_service.dart';
 import '../services/app_icon_service.dart';
@@ -52,6 +53,8 @@ import 'package:cashrapido/utils/number_format_utils.dart';
 
 import '../models/recurring_transaction.dart';
 import '../models/notification_item.dart';
+import '../models/saving_goal.dart';
+import '../models/net_worth_snapshot.dart';
 import '../services/changelog_service.dart';
 import '../services/app_info.dart';
 
@@ -101,12 +104,16 @@ class AppProvider with ChangeNotifier {
   late Box<AccountCard> _cardBox;
   late Box<RecurringTransaction> _recurringBox;
   late Box<NotificationItem> _notificationBox;
+  late Box<SavingGoal> _savingGoalBox;
+  late Box<NetWorthSnapshot> _netWorthBox;
 
   List<InternalTransaction> _transactions = [];
   List<Category> _categories = [];
   List<AccountCard> _cards = [];
   List<RecurringTransaction> _recurringTransactions = [];
   List<NotificationItem> _notifications = [];
+  List<SavingGoal> _savingGoals = [];
+  List<NetWorthSnapshot> _netWorthSnapshots = [];
 
   /// Recurrentes visibles. Los de cuentas bloqueadas se conservan en Hive,
   /// pero no se muestran hasta activar una licencia.
@@ -231,6 +238,10 @@ class AppProvider with ChangeNotifier {
     return _licenseType;
   }
 
+  /// Fecha y hora exactas en que vence el plan actual.
+  ///
+  /// El nombre conserva el histórico, pero ya no es la fecha de activación:
+  /// guarda el vencimiento exacto (con hora) para coincidir con Apklis.
   DateTime? _licenseActivationDate;
   DateTime? get licenseActivationDate => _licenseActivationDate;
 
@@ -343,16 +354,13 @@ class AppProvider with ChangeNotifier {
   void setLicenseType(LicenseType type, {DateTime? expirationDate}) {
     _licenseType = type;
     if (type != LicenseType.free) {
-      if (expirationDate != null) {
-        // Art-Pay/Apklis provides exact expiration date
-        _licenseActivationDate = expirationDate;
-      } else {
-        // Legacy: activation date is now. Expiration is based on license duration
-        final durationDays = type.durationDays;
-        _licenseActivationDate = DateTime.now().add(
-          Duration(days: durationDays),
-        );
-      }
+      // Se guarda la fecha y hora exacta del vencimiento para que coincida con
+      // Apklis, que cuenta desde el instante de la compra. Art-Pay aporta su
+      // propia fecha; Apklis, PayPal, anuncios y las pruebas se calculan
+      // sumando la duración del plan desde ahora.
+      _licenseActivationDate =
+          expirationDate ??
+          DateTime.now().add(Duration(days: type.durationDays));
     } else {
       _licenseActivationDate = null;
     }
@@ -366,18 +374,13 @@ class AppProvider with ChangeNotifier {
         prefs.setBool(TrialService.convertedKey, true);
         prefs.remove(TrialService.lockedNoticeKey);
       }
-      if (expirationDate != null) {
+      if (_licenseActivationDate != null) {
+        // Formato definitivo: fecha exacta de vencimiento.
         prefs.setString(
           'license_expiration_date',
-          expirationDate.toIso8601String(),
-        );
-        prefs.remove('license_activation_date');
-      } else if (_licenseActivationDate != null) {
-        prefs.setString(
-          'license_activation_date',
           _licenseActivationDate!.toIso8601String(),
         );
-        prefs.remove('license_expiration_date');
+        prefs.remove('license_activation_date');
       } else {
         prefs.remove('license_activation_date');
         prefs.remove('license_expiration_date');
@@ -388,6 +391,32 @@ class AppProvider with ChangeNotifier {
     // plan venció, aquí se vuelve al icono por defecto.
     unawaited(_syncAppIcon());
     notifyListeners();
+  }
+
+  /// Lee el vencimiento de la licencia y migra el formato antiguo.
+  ///
+  /// `license_expiration_date` es la fuente principal. El valor legado
+  /// `license_activation_date` se interpreta con [LicenseExpiry.resolve]: las
+  /// versiones con el error guardaban ahí el vencimiento, no la activación, y
+  /// sumarle otra vez la duración alargaba el plan al doble. Tras resolverlo,
+  /// se reescribe en el formato nuevo para no volver a interpretarlo.
+  Future<void> _loadLicenseExpiry(SharedPreferences prefs) async {
+    final String? exact = prefs.getString('license_expiration_date');
+    final String? activation = prefs.getString('license_activation_date');
+
+    _licenseActivationDate = LicenseExpiry.resolve(
+      durationDays: _licenseType.durationDays,
+      expirationRaw: exact,
+      activationRaw: activation,
+    );
+
+    if (exact == null && activation != null && _licenseActivationDate != null) {
+      await prefs.setString(
+        'license_expiration_date',
+        _licenseActivationDate!.toIso8601String(),
+      );
+      await prefs.remove('license_activation_date');
+    }
   }
 
   /// Vuelve a leer licencia y prueba desde disco.
@@ -403,29 +432,7 @@ class AppProvider with ChangeNotifier {
       _licenseType = LicenseType.values[licenseIndex];
     }
 
-    final String? exactExpirationString = prefs.getString(
-      'license_expiration_date',
-    );
-    if (exactExpirationString != null) {
-      _licenseActivationDate = DateTime.tryParse(exactExpirationString);
-    } else {
-      final String? activationString = prefs.getString(
-        'license_activation_date',
-      );
-      final DateTime? parsedActivation = activationString == null
-          ? null
-          : DateTime.tryParse(activationString);
-      if (parsedActivation != null) {
-        final int durationDays = _licenseType.durationDays > 0
-            ? _licenseType.durationDays
-            : 30;
-        _licenseActivationDate = parsedActivation.add(
-          Duration(days: durationDays),
-        );
-      } else {
-        _licenseActivationDate = null;
-      }
-    }
+    await _loadLicenseExpiry(prefs);
     _checkLicenseExpiration();
 
     final String? trialStartRaw = prefs.getString(TrialService.startKey);
@@ -670,7 +677,16 @@ class AppProvider with ChangeNotifier {
         return 'Licencia no reconocida. Contacta con soporte.';
       }
 
-      setLicenseType(licenseType);
+      // Apklis solo confirma si la compra está pagada; no devuelve la fecha de
+      // vencimiento. Si ya hay un plan vigente guardado se conserva su
+      // vencimiento exacto para que verificar la compra no reinicie el conteo
+      // ni alargue el plan. En un dispositivo nuevo no hay fecha y se usa la
+      // duración del plan desde ahora.
+      final DateTime? current = licenseActivationDate;
+      final DateTime? keep = current != null && current.isAfter(DateTime.now())
+          ? current
+          : null;
+      setLicenseType(licenseType, expirationDate: keep);
       return null; // Success
     } catch (e) {
       String errorMsg = e.toString().replaceFirst('Exception: ', '');
@@ -1265,6 +1281,10 @@ class AppProvider with ChangeNotifier {
         'recurring_transactions',
       );
       _notificationBox = await Hive.openBox<NotificationItem>('notifications');
+      _savingGoalBox = await Hive.openBox<SavingGoal>('saving_goals');
+      _netWorthBox = await Hive.openBox<NetWorthSnapshot>(
+        'net_worth_snapshots',
+      );
       CloudSyncService.registerBoxes(<String, Box<dynamic>>{
         'transactions': _transactionBox,
         'categories': _categoryBox,
@@ -1359,6 +1379,13 @@ class AppProvider with ChangeNotifier {
         );
       }
 
+      // Programación del tema oscuro: horario guardado y temporizador activo.
+      _darkModeScheduleEnabled =
+          prefs.getBool('dark_mode_schedule_enabled') ?? false;
+      _darkModeStartMinutes = prefs.getInt('dark_mode_start_minutes') ?? 1140;
+      _darkModeEndMinutes = prefs.getInt('dark_mode_end_minutes') ?? 420;
+      _startDarkModeScheduler();
+
       // Load Locale
       final String? langCode = prefs.getString('app_language');
       if (langCode != null) {
@@ -1396,24 +1423,8 @@ class AppProvider with ChangeNotifier {
         _licenseType = LicenseType.values[licenseIndex];
       }
 
-      final exactExpirationString = prefs.getString('license_expiration_date');
-      if (exactExpirationString != null) {
-        _licenseActivationDate = DateTime.tryParse(exactExpirationString);
-      } else {
-        final activationString = prefs.getString('license_activation_date');
-        if (activationString != null) {
-          final parsedActivation = DateTime.tryParse(activationString);
-          if (parsedActivation != null) {
-            // Use dynamic duration based on license type
-            final durationDays = _licenseType.durationDays > 0
-                ? _licenseType.durationDays
-                : 30; // Default fallback
-            _licenseActivationDate = parsedActivation.add(
-              Duration(days: durationDays),
-            );
-          }
-        }
-      }
+      // Lee el vencimiento y migra el formato anterior si hace falta.
+      await _loadLicenseExpiry(prefs);
 
       // Check Expiration
       _checkLicenseExpiration();
@@ -1572,6 +1583,8 @@ class AppProvider with ChangeNotifier {
         .toList()
         .cast<RecurringTransaction>();
     _notifications = _notificationBox.values.toList().cast<NotificationItem>();
+    _savingGoals = _savingGoalBox.values.toList().cast<SavingGoal>();
+    _netWorthSnapshots = _netWorthBox.values.toList().cast<NetWorthSnapshot>();
 
     // Sort transactions by date desc
     _transactions.sort((a, b) => b.date.compareTo(a.date));
@@ -2648,8 +2661,7 @@ class AppProvider with ChangeNotifier {
       return;
     }
 
-    state[categoryId] =
-        BudgetAlertState.entryFor(now: now, level: level);
+    state[categoryId] = BudgetAlertState.entryFor(now: now, level: level);
     await prefs.setString(_budgetAlertStateKey, jsonEncode(state));
 
     final String langCode = _currentLocale?.languageCode ?? 'es';
@@ -2895,11 +2907,227 @@ class AppProvider with ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.dark;
   ThemeMode get themeMode => _themeMode;
 
+  /// `true` si el tema oscuro se activa y desactiva según un horario.
+  bool _darkModeScheduleEnabled = false;
+  bool get darkModeScheduleEnabled => _darkModeScheduleEnabled;
+
+  /// Minutos desde medianoche en que empieza el modo oscuro programado.
+  int _darkModeStartMinutes = 19 * 60;
+  int get darkModeStartMinutes => _darkModeStartMinutes;
+
+  /// Minutos desde medianoche en que termina el modo oscuro programado.
+  int _darkModeEndMinutes = 7 * 60;
+  int get darkModeEndMinutes => _darkModeEndMinutes;
+
+  Timer? _darkModeTimer;
+
+  /// Cambia el tema manualmente.
+  ///
+  /// Elegir un tema a mano desactiva la programación automática: si el usuario
+  /// acaba de decidir cómo quiere ver la app, el horario no debe revertirlo al
+  /// minuto siguiente.
   Future<void> setThemeMode(ThemeMode mode) async {
     _themeMode = mode;
+    final bool hadSchedule = _darkModeScheduleEnabled;
+    _darkModeScheduleEnabled = false;
+    _darkModeTimer?.cancel();
+    _darkModeTimer = null;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('theme_mode', mode.toString());
+    if (hadSchedule) {
+      await prefs.setBool('dark_mode_schedule_enabled', false);
+    }
+  }
+
+  /// Activa o desactiva la programación del tema oscuro.
+  Future<void> setDarkModeScheduleEnabled(bool enabled) async {
+    _darkModeScheduleEnabled = enabled;
+    if (enabled) {
+      _applyScheduledTheme();
+      _startDarkModeScheduler();
+    } else {
+      _darkModeTimer?.cancel();
+      _darkModeTimer = null;
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('dark_mode_schedule_enabled', enabled);
+  }
+
+  /// Guarda el horario (minutos desde medianoche) del modo oscuro.
+  Future<void> setDarkModeSchedule(int startMinutes, int endMinutes) async {
+    _darkModeStartMinutes = startMinutes.clamp(0, 1439);
+    _darkModeEndMinutes = endMinutes.clamp(0, 1439);
+    if (_darkModeScheduleEnabled) {
+      _applyScheduledTheme();
+      _startDarkModeScheduler();
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('dark_mode_start_minutes', _darkModeStartMinutes);
+    await prefs.setInt('dark_mode_end_minutes', _darkModeEndMinutes);
+  }
+
+  /// `true` si la hora actual cae dentro de la franja de modo oscuro.
+  bool get isWithinDarkModeSchedule {
+    final DateTime now = DateTime.now();
+    return isWithinSchedule(
+      currentMinutes: now.hour * 60 + now.minute,
+      startMinutes: _darkModeStartMinutes,
+      endMinutes: _darkModeEndMinutes,
+    );
+  }
+
+  /// Indica si [currentMinutes] cae dentro de la franja de modo oscuro.
+  ///
+  /// La franja puede cruzar medianoche (por ejemplo, de 19:00 a 07:00). Si
+  /// inicio y fin coinciden se interpreta como «todo el día oscuro». Es una
+  /// función pura para poder probar el cálculo sin depender del reloj real.
+  static bool isWithinSchedule({
+    required int currentMinutes,
+    required int startMinutes,
+    required int endMinutes,
+  }) {
+    if (startMinutes == endMinutes) return true;
+    if (startMinutes < endMinutes) {
+      return currentMinutes >= startMinutes && currentMinutes < endMinutes;
+    }
+    return currentMinutes >= startMinutes || currentMinutes < endMinutes;
+  }
+
+  /// Aplica el tema que corresponde al horario sin tocar la preferencia
+  /// manual guardada.
+  void _applyScheduledTheme() {
+    if (!_darkModeScheduleEnabled) return;
+    final ThemeMode desired = isWithinDarkModeSchedule
+        ? ThemeMode.dark
+        : ThemeMode.light;
+    if (_themeMode != desired) {
+      _themeMode = desired;
+      notifyListeners();
+    }
+  }
+
+  /// (Re)inicia el temporizador que revisa el horario cada minuto.
+  void _startDarkModeScheduler() {
+    _darkModeTimer?.cancel();
+    if (!_darkModeScheduleEnabled) return;
+    _applyScheduledTheme();
+    _darkModeTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _applyScheduledTheme(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _darkModeTimer?.cancel();
+    super.dispose();
+  }
+
+  // --- Metas de ahorro ---
+
+  /// Metas del usuario, ordenadas por fecha de creación (más recientes
+  /// primero).
+  List<SavingGoal> get savingGoals =>
+      List<SavingGoal>.unmodifiable(_savingGoals);
+
+  /// Crea una meta de ahorro.
+  Future<SavingGoal> addSavingGoal({
+    required String name,
+    required double targetAmount,
+    required String currency,
+    DateTime? deadline,
+    int colorValue = 0xFF22C55E,
+  }) async {
+    final SavingGoal goal = SavingGoal(
+      id: _uuid.v4(),
+      name: name.trim(),
+      targetAmount: targetAmount,
+      currentAmount: 0,
+      currency: currency,
+      deadline: deadline,
+      createdAt: DateTime.now(),
+      colorValue: colorValue,
+    );
+    await _savingGoalBox.add(goal);
+    _savingGoals = <SavingGoal>[goal, ..._savingGoals];
+    notifyListeners();
+    return goal;
+  }
+
+  /// Actualiza los datos editables de una meta existente.
+  Future<void> updateSavingGoal(SavingGoal goal) async {
+    final int index = _savingGoals.indexWhere((g) => g.id == goal.id);
+    if (index == -1) return;
+    await _savingGoalBox.putAt(index, goal);
+    _savingGoals[index] = goal;
+    notifyListeners();
+  }
+
+  /// Añade (o retira, con [amount] negativo) dinero de una meta.
+  ///
+  /// El importe nunca deja la meta por debajo de cero.
+  Future<void> contributeToSavingGoal(String goalId, double amount) async {
+    final int index = _savingGoals.indexWhere((g) => g.id == goalId);
+    if (index == -1 || !amount.isFinite) return;
+    final SavingGoal goal = _savingGoals[index];
+    final double next = (goal.currentAmount + amount).clamp(
+      0.0,
+      double.infinity,
+    );
+    final SavingGoal updated = goal.copyWith(currentAmount: next);
+    await _savingGoalBox.putAt(index, updated);
+    _savingGoals[index] = updated;
+    notifyListeners();
+  }
+
+  // Las metas de ahorro solo se crean y se editan: no existe una operación de
+  // borrado para que el usuario no pueda eliminarlas por accidente.
+
+  // --- Patrimonio neto ---
+
+  /// Fotos mensuales del patrimonio neto, de más antigua a más reciente.
+  List<NetWorthSnapshot> get netWorthSnapshots {
+    final List<NetWorthSnapshot> copy = List<NetWorthSnapshot>.from(
+      _netWorthSnapshots,
+    );
+    copy.sort((a, b) => a.monthKey.compareTo(b.monthKey));
+    return List<NetWorthSnapshot>.unmodifiable(copy);
+  }
+
+  /// Guarda la foto del mes actual.
+  ///
+  /// Si ya existe un registro para [date] (mismo mes) se actualiza en lugar de
+  /// duplicarlo, de modo que el gráfico siempre muestra un punto por mes.
+  Future<void> recordNetWorthSnapshot(double value, {DateTime? date}) async {
+    if (!value.isFinite) return;
+    final DateTime when = date ?? DateTime.now();
+    final String monthKey = NetWorthSnapshot.monthKeyFor(when);
+    final int index = _netWorthSnapshots.indexWhere(
+      (s) => s.monthKey == monthKey,
+    );
+    final NetWorthSnapshot snapshot = NetWorthSnapshot(
+      monthKey: monthKey,
+      value: value,
+      recordedAt: when,
+    );
+    if (index == -1) {
+      await _netWorthBox.add(snapshot);
+      _netWorthSnapshots = <NetWorthSnapshot>[..._netWorthSnapshots, snapshot];
+    } else {
+      await _netWorthBox.putAt(index, snapshot);
+      _netWorthSnapshots[index] = snapshot;
+    }
+    // Se conservan los últimos 10 años como máximo.
+    if (_netWorthSnapshots.length > 120) {
+      _netWorthSnapshots.sort((a, b) => a.monthKey.compareTo(b.monthKey));
+      final int removeCount = _netWorthSnapshots.length - 120;
+      await _netWorthBox.deleteAll(List<int>.generate(removeCount, (i) => i));
+      _netWorthSnapshots = _netWorthSnapshots.sublist(removeCount);
+    }
+    notifyListeners();
   }
 
   // --- Biometrics ---

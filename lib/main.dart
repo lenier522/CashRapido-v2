@@ -24,6 +24,8 @@ import 'models/business_expense.dart';
 import 'models/closing.dart';
 import 'models/recurring_transaction.dart';
 import 'models/notification_item.dart';
+import 'models/saving_goal.dart';
+import 'models/net_worth_snapshot.dart';
 import 'models/loan.dart';
 import 'models/borrower.dart';
 import 'models/loan_activity.dart';
@@ -100,6 +102,10 @@ void main() async {
   // Recurring & Notifications
   Hive.registerAdapter(RecurringTransactionAdapter());
   Hive.registerAdapter(NotificationItemAdapter());
+
+  // Metas de ahorro y patrimonio neto
+  Hive.registerAdapter(SavingGoalAdapter());
+  Hive.registerAdapter(NetWorthSnapshotAdapter());
 
   // Prueba gratuita de 7 días: al terminar no se borra nada. Se marca el
   // vencimiento para avisar y las cuentas adicionales quedan bloqueadas.

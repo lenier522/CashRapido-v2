@@ -8,8 +8,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 abstract final class AppInfo {
   static String _name = 'CashRapido';
   static String _packageId = 'cu.lenier.cashrapido';
-  static String _version = '2.10.2';
-  static String _buildNumber = '40000004';
+  static String _version = '2.11.1';
+  static String _buildNumber = '40000005';
 
   /// Autor de la aplicación.
   static const String developer = 'Lenier Cruz Perez';

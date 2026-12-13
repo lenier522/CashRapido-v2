@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cashrapido/services/localization_service.dart';
@@ -460,10 +461,12 @@ class _LicensesScreenState extends State<LicensesScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      context.t('trial_active_desc').replaceAll(
-                        '{time}',
-                        _formatTrialRemaining(provider.trialRemaining),
-                      ),
+                      context
+                          .t('trial_active_desc')
+                          .replaceAll(
+                            '{time}',
+                            _formatTrialRemaining(provider.trialRemaining),
+                          ),
                       style: GoogleFonts.outfit(
                         color: Colors.white70,
                         fontSize: 13,
@@ -639,7 +642,11 @@ class _LicensesScreenState extends State<LicensesScreen> {
       'Nov',
       'Dic',
     ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+    // Incluye la hora exacta: el vencimiento coincide con Apklis, que cuenta
+    // desde el instante de la compra y no al final del día.
+    final String hour = date.hour.toString().padLeft(2, '0');
+    final String minute = date.minute.toString().padLeft(2, '0');
+    return '${date.day} ${months[date.month - 1]} ${date.year}, $hour:$minute';
   }
 
   // ==================== PAYMENT DIALOG ====================
@@ -663,9 +670,8 @@ class _LicensesScreenState extends State<LicensesScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: ArtPayService.getLicenseColor(
-                      licenseType,
-                    ).withValues(alpha: 0.2),
+                    color: ArtPayService.getLicenseColor(licenseType)
+                        .withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(

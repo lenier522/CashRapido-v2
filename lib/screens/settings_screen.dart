@@ -301,6 +301,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _row(
                   context,
+                  icon: Icons.brightness_4_outlined,
+                  title: context.t('dark_mode_schedule'),
+                  subtitle: provider.darkModeScheduleEnabled
+                      ? _formatSchedule(provider)
+                      : context.t('dark_mode_schedule_off'),
+                  trailing: SmoothSwitch(
+                    value: provider.darkModeScheduleEnabled,
+                    activeThumbColor: theme.colorScheme.primary,
+                    onChangedAsync: (val) async {
+                      await provider.setDarkModeScheduleEnabled(val);
+                    },
+                  ),
+                ),
+                if (provider.darkModeScheduleEnabled) ...[
+                  _row(
+                    context,
+                    icon: Icons.nightlight_outlined,
+                    title: context.t('dark_mode_start'),
+                    subtitle: _formatMinutes(provider.darkModeStartMinutes),
+                    onTap: () => _pickScheduleTime(
+                      context,
+                      provider,
+                      start: true,
+                    ),
+                  ),
+                  _row(
+                    context,
+                    icon: Icons.wb_sunny_outlined,
+                    title: context.t('dark_mode_end'),
+                    subtitle: _formatMinutes(provider.darkModeEndMinutes),
+                    onTap: () => _pickScheduleTime(
+                      context,
+                      provider,
+                      start: false,
+                    ),
+                  ),
+                ],
+                _row(
+                  context,
                   icon: Icons.pie_chart_outline_rounded,
                   title: context.t('chart_type'),
                   subtitle: provider.chartType,
@@ -856,6 +895,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // -- Components --
+
+  /// Formatea los minutos desde medianoche como `HH:mm`.
+  String _formatMinutes(int minutes) {
+    final int normalized = minutes % (24 * 60);
+    final String h = (normalized ~/ 60).toString().padLeft(2, '0');
+    final String m = (normalized % 60).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  /// Resumen del horario programado del tema oscuro.
+  String _formatSchedule(AppProvider provider) =>
+      '${_formatMinutes(provider.darkModeStartMinutes)} – '
+      '${_formatMinutes(provider.darkModeEndMinutes)}';
+
+  /// Abre el selector de hora y guarda el extremo elegido.
+  Future<void> _pickScheduleTime(
+    BuildContext context,
+    AppProvider provider, {
+    required bool start,
+  }) async {
+    final int current = start
+        ? provider.darkModeStartMinutes
+        : provider.darkModeEndMinutes;
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked == null) return;
+    final int minutes = picked.hour * 60 + picked.minute;
+    await provider.setDarkModeSchedule(
+      start ? minutes : provider.darkModeStartMinutes,
+      start ? provider.darkModeEndMinutes : minutes,
+    );
+  }
 
   /// Agrupa varias filas dentro de una única tarjeta con separadores.
   ///

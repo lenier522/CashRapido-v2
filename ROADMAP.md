@@ -10,11 +10,11 @@ Mejoras y nuevas funcionalidades propuestas para futuras versiones.
 
 | # | Funcionalidad | Estado | Prioridad |
 |---|---------------|:------:|:---------:|
-| 1 | Metas de Ahorro | ⏳ Pendiente | Alta |
+| 1 | Metas de Ahorro | ✅ Implementado | Alta |
 | 2 | Presupuestos vs Realidad | ✅ Implementado | Alta |
-| 3 | Importación de Estados de Cuenta (CSV/OFX) | ⏳ Pendiente | Alta |
-| 4 | Dashboard de Patrimonio Neto | ⏳ Pendiente | Media |
-| 5 | Programación de Tema Oscuro | ⏳ Pendiente | Media |
+| 3 | Importación de Estados de Cuenta (CSV/OFX) | ✅ Implementado | Alta |
+| 4 | Dashboard de Patrimonio Neto | ✅ Implementado | Media |
+| 5 | Programación de Tema Oscuro | ✅ Implementado | Media |
 | 6 | Escáner de Código de Barras para Productos | ✅ Implementado | Media |
 | 7 | Envío de Reportes por Correo | ✅ Implementado | Media |
 | 8 | Notificaciones de Presupuesto Excedido | ✅ Implementado | Alta |
@@ -23,21 +23,17 @@ Mejoras y nuevas funcionalidades propuestas para futuras versiones.
 
 ## 1. Metas de Ahorro
 
-**Estado:** ⏳ Pendiente | **Prioridad:** Alta
+**Estado:** ✅ Implementado | **Prioridad:** Alta
 
-Actualmente existe un `StreakCalendarScreen` que registra la racha de inicios de sesión y las cuentas de tipo ahorro (`AccountTypes.savings`) con rendimiento, pero no hay un sistema de metas de ahorro con objetivo y progreso.
+Implementado con un modelo Hive propio y una pantalla dedicada:
 
-### Implementación sugerida
+- `lib/models/saving_goal.dart` — `SavingGoal` (typeId 23) con `name`, `targetAmount`, `currentAmount`, `currency`, `deadline`, `createdAt` y `colorValue`; el progreso (`progress`, `progressPercent`, `remaining`, `isCompleted`) se deriva de los importes para no guardar estado duplicado.
+- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición/eliminación y diálogo para aportar o retirar dinero.
+- CRUD y aportes en `AppProvider`: `addSavingGoal`, `updateSavingGoal`, `contributeToSavingGoal` (recorta los retiros para no bajar de cero) y `deleteSavingGoal`, persistidos en la caja Hive `saving_goals`.
+- Acceso desde Perfil → Funciones principales, con textos en español, inglés y francés.
 
-- Nueva pantalla `savings_goals_screen.dart` en `lib/screens/`.
-- Nuevo modelo `SavingGoal` con Hive adapter: `id`, `name`, `targetAmount`, `currentAmount`, `currency`, `deadline`, `createdAt`, `color`.
-- Nuevo provider o extender `AppProvider` con métodos CRUD para metas.
-- Barra de progreso visual (circular o lineal) con porcentaje cumplido.
-- Sugerencias automáticas: basado en el promedio de gastos mensuales, calcular cuánto podría ahorrar el usuario por mes y estimar fecha de cumplimiento.
-- Notificación al alcanzar el 50%, 75% y 100% de la meta.
-
-### Dependencias
-- Ninguna nueva. Usar `fl_chart` (ya incluido) para gráficos de progreso.
+### Trabajo restante
+- Notificaciones al 50 %, 75 % y 100 % de la meta (no incluido en esta entrega).
 
 ---
 
@@ -60,66 +56,55 @@ Implementado dentro de `lib/screens/stats_screen.dart`:
 
 ## 3. Importación de Estados de Cuenta (CSV/OFX)
 
-**Estado:** ⏳ Pendiente | **Prioridad:** Alta
+**Estado:** ✅ Implementado | **Prioridad:** Alta
 
-Permitir a los usuarios importar extractos bancarios en formato CSV o OFX para evitar el registro manual de transacciones.
+Implementado con un parser puro y una pantalla de vista previa:
 
-### Implementación sugerida
+- `lib/services/import_service.dart` — `ImportService.parse` autodetecta OFX/QFX por extensión o contenido y CSV en el resto de casos.
+  - CSV: delimitador `,`, `;` o tabulador; encabezados reconocidos en español e inglés (`fecha`, `descripción`, `importe`, `moneda`, etc.); sin encabezado adivina el orden de descripción/importe; respeta comillas.
+  - OFX: bloques `<STMTTRN>` con `TRNAMT`, `DTPOSTED`, `NAME`/`MEMO` y `CURDEF`, tolerante a archivos SGML sin cierre.
+  - Importes: `(12.50)`, `-12,50`, `1.234,56`, `1,234.56`, símbolos de moneda; fechas ISO, `dd/MM/yyyy`, `yyyyMMdd`, rechazando fechas imposibles.
+- `suggestCategoryId` sugiere la categoría por nombre o por un diccionario de palabras clave (es/en) filtrado por gasto o ingreso.
+- `fingerprint` y `filterDuplicates` evitan reimportar movimientos ya registrados y duplicados internos del archivo.
+- `lib/screens/statement_import_screen.dart` — selector con `file_picker`, decodificación UTF-8 con respaldo Latin-1, vista previa (máximo 50 filas), selección de cuenta de destino, importación con `bypassBalanceCheck` para no alterar el orden de los cargos, y gating con `canImportData`.
 
-- Nueva pantalla `import_screen.dart` con selector de archivo (usar `file_picker` ya incluido).
-- Servicio `import_service.dart` con parseadores para CSV y OFX.
-- Mapeo de columnas configurable por el usuario (ej: "columna A = fecha, columna B = monto, columna C = descripción").
-- Categorización automática por palabras clave en la descripción (ej: "NETFLIX" → categoría "Entretenimiento").
-- Vista previa de transacciones detectadas antes de importar.
-- Detección de duplicados para evitar transacciones repetidas.
-
-### Datos existentes
-- `file_picker` ya está incluido.
-- `ExportService.exportLoansToCSV` solo exporta préstamos; no existe parseador de importación.
+### Limitación conocida
+- El archivo debe traer una columna de fecha reconocible; las líneas que no se interpretan se descartan y se informan en la vista previa.
+- El mapeo de columnas es automático (no configurable manualmente).
 
 ---
 
 ## 4. Dashboard de Patrimonio Neto
 
-**Estado:** ⏳ Pendiente | **Prioridad:** Media
+**Estado:** ✅ Implementado | **Prioridad:** Media
 
-Pantalla que muestre la evolución del patrimonio neto del usuario en el tiempo: (Activos - Pasivos).
+Implementado en `lib/screens/net_worth_screen.dart` con snapshots mensuales en Hive:
 
-### Implementación sugerida
+- `lib/models/net_worth_snapshot.dart` — `NetWorthSnapshot` (typeId 24) con `monthKey` `yyyy-MM`, `value` y `recordedAt`; `recordNetWorthSnapshot` actualiza el mes en curso en lugar de duplicarlo y conserva los últimos 120 registros en la caja `net_worth_snapshots`.
+- Cálculo del patrimonio: saldos de las cuentas (`getTotalBalanceInMainCurrency`), inventario de todos los negocios a precio de venta (`BusinessProvider.allProducts`) y préstamos por cobrar (`Loan.remainingAmount`).
+- Tarjeta principal con el total y la variación respecto al snapshot anterior, desglose por componente y botón "Guardar foto del mes".
+- Gráfico de líneas con `fl_chart` y `CashChartCard` de los últimos 12 snapshots, con eje abreviado en k/M.
+- Acceso desde Perfil → Funciones principales, con textos en español, inglés y francés.
 
-- Nueva sección en `StatsScreen` o pantalla dedicada `net_worth_screen.dart`.
-- **Activos:** Suma de saldos de todas las tarjetas (`AccountCard.balance`), valor del inventario de productos (`Product.salePrice × Product.currentStock`), efectivo.
-- **Pasivos:** Saldo pendiente de préstamos (`Loan.remainingAmount`).
-- **Patrimonio Neto:** Activos - Pasivos.
-- Gráfico de líneas con `fl_chart` mostrando la evolución mensual.
-- Snapshot mensual automático (guardar fecha + valor del patrimonio cada mes en Hive).
+### Nota contable
+- Los préstamos se tratan como **cuentas por cobrar** (activo), no como pasivo: `remainingAmount` es lo que el prestatario aún debe. No se restan del patrimonio.
 
-### Datos existentes
-- `AccountCard.balance` — saldo de tarjetas.
-- `Loan.remainingAmount` — deuda pendiente.
-- `Product` — valor del inventario.
+### Trabajo restante
+- Snapshot automático a fin de mes (hoy se guarda con una acción explícita del usuario).
 
 ---
 
 ## 5. Programación de Tema Oscuro
 
-**Estado:** ⏳ Pendiente | **Prioridad:** Media
+**Estado:** ✅ Implementado | **Prioridad:** Media
 
-Permitir que el dark mode se active y desactive automáticamente a horas configurables por el usuario.
+Implementado en `AppProvider` y `SettingsScreen`:
 
-Actualmente `SettingsScreen` solo ofrece el interruptor manual de modo oscuro y `AppProvider.themeMode` guarda la preferencia.
-
-### Implementación sugerida
-
-- Nuevas opciones en `SettingsScreen`:
-  - "Activar modo oscuro automáticamente" (toggle).
-  - "Hora de inicio" (TimePicker).
-  - "Hora de fin" (TimePicker).
-- En `AppProvider`, agregar un `Timer` periódico (cada minuto) que verifique la hora actual y cambie `themeMode` automáticamente.
-- Si el usuario establece un horario manual, desactivar la programación automática.
-
-### Código existente
-- `AppProvider.themeMode` y `setThemeMode` ya controlan el tema. Solo falta la lógica de temporizador y su persistencia.
+- Ajustes "Programar modo oscuro", "Empieza a las" y "Termina a las" con `TimePicker`, visibles sólo cuando la programación está activa.
+- `AppProvider` guarda `dark_mode_schedule_enabled`, `dark_mode_start_minutes` y `dark_mode_end_minutes` en `SharedPreferences` y revisa la franja cada minuto con un `Timer` (cancelado en `dispose`).
+- `isWithinSchedule` (función pura) admite franjas que cruzan medianoche (19:00 → 07:00); inicio y fin iguales equivalen a todo el día.
+- Elegir un tema manualmente desactiva la programación para no revertir la decisión del usuario.
+- Textos en español, inglés y francés.
 
 ---
 
@@ -201,12 +186,12 @@ Funciones entregadas en versiones recientes que no estaban listadas originalment
 
 | Característica | Estado | Esfuerzo | Impacto | Prioridad |
 |----------------|:------:|:--------:|:-------:|:---------:|
-| Metas de Ahorro | ⏳ | Medio | Alto | Alta |
+| Metas de Ahorro | ✅ | Medio | Alto | Alta |
 | Presupuestos vs Realidad | ✅ | Bajo | Alto | Alta |
-| Importación CSV/OFX | ⏳ | Alto | Alto | Alta |
+| Importación CSV/OFX | ✅ | Alto | Alto | Alta |
 | Notif. Presupuesto Excedido | ✅ | Bajo | Alto | Alta |
-| Patrimonio Neto | ⏳ | Medio | Medio | Media |
-| Tema Oscuro Programado | ⏳ | Bajo | Medio | Media |
+| Patrimonio Neto | ✅ | Medio | Medio | Media |
+| Tema Oscuro Programado | ✅ | Bajo | Medio | Media |
 | Escáner Código Barras | ✅ | Medio | Medio | Media |
 | Envío Reportes por Correo | ✅ | Bajo | Medio | Media |
 

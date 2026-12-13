@@ -21,8 +21,11 @@ import '../licenses_screen.dart';
 import '../loans/loans_gatekeeper.dart';
 import '../main_screen.dart';
 import '../money_counter_screen.dart';
+import '../net_worth_screen.dart';
 import '../notification_settings_screen.dart';
 import '../recurring_transactions_screen.dart';
+import '../savings_goals_screen.dart';
+import '../statement_import_screen.dart';
 import '../streak_calendar_screen.dart';
 import '../transfermovil_screen.dart';
 import '../wallet_screen.dart';
@@ -124,6 +127,20 @@ class MainFeaturesScreen extends StatelessWidget {
                   title: context.t('feat_stats'),
                   subtitle: context.t('feat_stats_desc'),
                   onTap: () => _goToTab(context, MainTab.stats),
+                ),
+                CashNavRow(
+                  icon: Icons.savings_outlined,
+                  title: context.t('feat_savings_goals'),
+                  subtitle: context.t('feat_savings_goals_desc'),
+                  onTap: () =>
+                      pushProfileScreen(context, const SavingsGoalsScreen()),
+                ),
+                CashNavRow(
+                  icon: Icons.account_balance_outlined,
+                  title: context.t('feat_net_worth'),
+                  subtitle: context.t('feat_net_worth_desc'),
+                  onTap: () =>
+                      pushProfileScreen(context, const NetWorthScreen()),
                 ),
                 if (provider.isCuba)
                   CashNavRow(
@@ -231,6 +248,26 @@ class MainFeaturesScreen extends StatelessWidget {
                   subtitle: context.t('feat_export_import_desc'),
                   onTap: () =>
                       pushProfileScreen(context, const MyAccountScreen()),
+                ),
+                CashNavRow(
+                  icon: Icons.upload_file_outlined,
+                  title: context.t('feat_import_statement'),
+                  subtitle: provider.canImportData
+                      ? context.t('feat_import_statement_desc')
+                      : '${context.t('feat_import_statement_desc')} • ${context.t('feat_requires_license')}',
+                  trailing: provider.canImportData
+                      ? null
+                      : Icon(
+                          Icons.lock_rounded,
+                          size: 18,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.textTertiaryDark
+                              : AppColors.textTertiary,
+                        ),
+                  onTap: () => pushProfileScreen(
+                    context,
+                    const StatementImportScreen(),
+                  ),
                 ),
                 CashNavRow(
                   icon: Icons.cloud_outlined,

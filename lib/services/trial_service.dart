@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../licences/license_expiry.dart';
 import '../licences/license_type.dart';
 
 /// Prueba gratuita de 7 días y bloqueo de cuentas adicionales.
@@ -119,20 +120,11 @@ class TrialService {
     final LicenseType type = LicenseType.values[index];
     if (type == LicenseType.free) return false;
 
-    DateTime? expires;
-    final String? exact = prefs.getString('license_expiration_date');
-    if (exact != null) {
-      expires = DateTime.tryParse(exact);
-    } else {
-      final String? activation = prefs.getString('license_activation_date');
-      final DateTime? parsed = activation == null
-          ? null
-          : DateTime.tryParse(activation);
-      if (parsed != null) {
-        final int days = type.durationDays > 0 ? type.durationDays : 30;
-        expires = parsed.add(Duration(days: days));
-      }
-    }
+    final DateTime? expires = LicenseExpiry.resolve(
+      durationDays: type.durationDays,
+      expirationRaw: prefs.getString('license_expiration_date'),
+      activationRaw: prefs.getString('license_activation_date'),
+    );
 
     // Plan de pago sin fecha conocida: se conserva por seguridad.
     if (expires == null) return true;

@@ -78,6 +78,12 @@ class BusinessProvider with ChangeNotifier {
       ? []
       : _products.where((p) => p.businessId == _activeBusinessId).toList();
 
+  /// Inventario de todos los negocios, sin filtrar por el negocio activo.
+  ///
+  /// Se usa en cálculos globales como el patrimonio neto, donde el valor del
+  /// inventario no debe cambiar al alternar de negocio.
+  List<Product> get allProducts => List<Product>.unmodifiable(_products);
+
   List<Sale> get sales => _activeBusinessId == null
       ? []
       : _sales.where((s) => s.businessId == _activeBusinessId).toList();

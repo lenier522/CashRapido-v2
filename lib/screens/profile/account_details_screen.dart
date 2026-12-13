@@ -61,7 +61,7 @@ class AccountDetailsScreen extends StatelessWidget {
                 title: context.t('account_expires_label'),
                 subtitle: expiry == null
                     ? context.t('account_no_expiry')
-                    : DateFormat('dd/MM/yyyy').format(expiry),
+                    : DateFormat('dd/MM/yyyy HH:mm').format(expiry),
                 showChevron: false,
               ),
               CashNavRow(
@@ -98,9 +98,8 @@ class AccountDetailsScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Text(
             context.t('account_local_note'),
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: secondary),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: secondary),
           ),
         ],
       ),

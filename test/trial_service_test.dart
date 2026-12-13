@@ -67,6 +67,52 @@ void main() {
       expect(TrialService.hasActivePlan(prefs), isFalse);
     });
 
+    test(
+      'una activación del formato con error no duplica la duración',
+      () async {
+        // La versión con el error guardaba el vencimiento en
+        // `license_activation_date`. Al leerlo no se le debe sumar otra vez la
+        // duración del plan: si venció ayer, hoy ya no está activo.
+        SharedPreferences.setMockInitialValues({
+          'license_type': LicenseType.monthlyPro.index,
+          'license_activation_date': DateTime.now()
+              .subtract(const Duration(days: 1))
+              .toIso8601String(),
+        });
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+        expect(TrialService.hasActivePlan(prefs), isFalse);
+      },
+    );
+
+    test('un plan vigente hasta una hora concreta sigue activo', () async {
+      // La fecha y hora exactas importan: se usa el instante guardado, igual
+      // que Apklis, sin redondear al final del día.
+      SharedPreferences.setMockInitialValues({
+        'license_type': LicenseType.monthlyPro.index,
+        'license_expiration_date': DateTime.now()
+            .add(const Duration(hours: 2))
+            .toIso8601String(),
+      });
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+      expect(TrialService.hasActivePlan(prefs), isTrue);
+    });
+
+    test('un plan cuya hora exacta ya pasó no está activo', () async {
+      // El vencimiento ya quedó atrás por unas horas: se apaga en ese instante
+      // exacto, no al final del día.
+      SharedPreferences.setMockInitialValues({
+        'license_type': LicenseType.monthlyPro.index,
+        'license_expiration_date': DateTime.now()
+            .subtract(const Duration(hours: 1))
+            .toIso8601String(),
+      });
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+      expect(TrialService.hasActivePlan(prefs), isFalse);
+    });
+
     test('convertir durante la prueba conserva los datos, pero no desbloquea '
         'cuentas si el plan caducó', () async {
       SharedPreferences.setMockInitialValues({
