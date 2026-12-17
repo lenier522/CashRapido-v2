@@ -883,16 +883,16 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+      // El interruptor guardado no basta: debe haber licencia vigente.
+      // Sin ella el atajo no aparece y, si quedara una ruta abierta,
+      // _openTransferMovil vuelve a bloquearlo.
       if (provider.isCuba &&
-          provider.transferMovilEnabled &&
+          provider.canAccessTransferMovil &&
           (!kIsWeb && !Platform.isWindows))
         CashChip(
           label: 'Transfermóvil',
           icon: Icons.smartphone_rounded,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const TransferMovilScreen()),
-          ),
+          onTap: () => _openTransferMovil(context, provider),
         ),
       CashChip(
         key: TourKeys.scanKey,
@@ -953,6 +953,22 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => AllTransactionsScreen(initialCardId: _activeCardId),
       ),
+    );
+  }
+
+  /// Abre Transfermóvil sólo con licencia vigente.
+  ///
+  /// La comprobación se repite aquí aunque el atajo ya esté oculto sin
+  /// licencia: evita que una ruta antigua o un rebuild obsoleto conceda acceso
+  /// después del vencimiento.
+  void _openTransferMovil(BuildContext context, AppProvider provider) {
+    if (!provider.canUseTransferMovil) {
+      _showLockedFeatureDialog(context);
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TransferMovilScreen()),
     );
   }
 

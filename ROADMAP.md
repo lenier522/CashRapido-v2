@@ -28,8 +28,8 @@ Mejoras y nuevas funcionalidades propuestas para futuras versiones.
 Implementado con un modelo Hive propio y una pantalla dedicada:
 
 - `lib/models/saving_goal.dart` — `SavingGoal` (typeId 23) con `name`, `targetAmount`, `currentAmount`, `currency`, `deadline`, `createdAt` y `colorValue`; el progreso (`progress`, `progressPercent`, `remaining`, `isCompleted`) se deriva de los importes para no guardar estado duplicado.
-- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición/eliminación y diálogo para aportar o retirar dinero.
-- CRUD y aportes en `AppProvider`: `addSavingGoal`, `updateSavingGoal`, `contributeToSavingGoal` (recorta los retiros para no bajar de cero) y `deleteSavingGoal`, persistidos en la caja Hive `saving_goals`.
+- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición y diálogo para aportar o retirar dinero. Por decisión de producto no existe acción de eliminar.
+- Creación, edición y aportes en `AppProvider`: `addSavingGoal`, `updateSavingGoal` y `contributeToSavingGoal` (recorta los retiros para no bajar de cero), persistidos en la caja Hive `saving_goals`. Las metas no se pueden borrar.
 - Acceso desde Perfil → Funciones principales, con textos en español, inglés y francés.
 
 ### Trabajo restante

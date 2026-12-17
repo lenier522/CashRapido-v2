@@ -146,11 +146,20 @@ class MainFeaturesScreen extends StatelessWidget {
                   CashNavRow(
                     icon: Icons.smartphone_rounded,
                     title: context.t('feat_transfermovil'),
-                    subtitle: context.t('feat_transfermovil_desc'),
-                    onTap: () => pushProfileScreen(
-                      context,
-                      const TransferMovilScreen(),
-                    ),
+                    subtitle: provider.canUseTransferMovil
+                        ? context.t('feat_transfermovil_desc')
+                        : '${context.t('feat_transfermovil_desc')} • ${context.t('feat_requires_license')}',
+                    trailing: provider.canUseTransferMovil
+                        ? null
+                        : Icon(
+                            Icons.lock_rounded,
+                            size: 18,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppColors.textTertiaryDark
+                                : AppColors.textTertiary,
+                          ),
+                    onTap: () => _openTransferMovil(context, provider),
                   ),
                 CashNavRow(
                   icon: Icons.calculate_outlined,
@@ -314,6 +323,18 @@ class MainFeaturesScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => AddTransactionModal(startAsExpense: expense),
     );
+  }
+
+  /// Transfermóvil requiere licencia Personal o superior.
+  ///
+  /// Antes la fila de Perfil → Funciones principales sólo comprobaba `isCuba`
+  /// y abría la pantalla incluso con la licencia vencida.
+  void _openTransferMovil(BuildContext context, AppProvider provider) {
+    if (!provider.canUseTransferMovil) {
+      showFeatureLockedDialog(context);
+      return;
+    }
+    pushProfileScreen(context, const TransferMovilScreen());
   }
 
   void _openCloudBackup(BuildContext context, AppProvider provider) {

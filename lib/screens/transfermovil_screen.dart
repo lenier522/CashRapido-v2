@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
+import '../screens/licenses_screen.dart';
 import '../services/localization_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
@@ -38,13 +39,27 @@ class _TransferMovilScreenState extends State<TransferMovilScreen> {
   List<SmsMessage> _messages = [];
   PermissionStatus? _permissionStatus;
 
+  /// La licencia puede vencer mientras la pantalla está abierta: se bloquea
+  /// antes de pedir el permiso SMS y antes de registrar movimientos.
+  bool _accessDenied = false;
+
   @override
   void initState() {
     super.initState();
-    _checkPermissionAndScan();
+    // Última barrera: aunque otra ruta navegue aquí sin comprobar la licencia,
+    // la pantalla no debe leer SMS ni registrar pagos.
+    if (!context.read<AppProvider>().canUseTransferMovil) {
+      _accessDenied = true;
+    } else {
+      _checkPermissionAndScan();
+    }
   }
 
   Future<void> _checkPermissionAndScan() async {
+    if (_accessDenied || !context.read<AppProvider>().canUseTransferMovil) {
+      if (mounted) setState(() => _accessDenied = true);
+      return;
+    }
     setState(() => _isLoading = true);
 
     var status = await Permission.sms.status;
@@ -161,6 +176,24 @@ class _TransferMovilScreenState extends State<TransferMovilScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Sin licencia vigente no se muestra ningún dato ni acción de pago.
+    if (_accessDenied) {
+      return Scaffold(
+        key: const Key('transfermovil-locked'),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: _buildAppBar(showRefresh: false),
+        body: CashEmptyState(
+          icon: Icons.lock_outlined,
+          title: context.t('feature_locked_title'),
+          message: context.t('feature_locked_desc'),
+          buttonLabel: context.t('feat_licenses'),
+          onButtonPressed: () => Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const LicensesScreen()),
+          ),
+        ),
+      );
+    }
+
     // If permission is explicitly denied/restricted, show specific UI
     if (_permissionStatus != null && !_permissionStatus!.isGranted) {
       return Scaffold(
@@ -758,9 +791,14 @@ class _TransferMovilScreenState extends State<TransferMovilScreen> {
     bool isIncome,
   ) async {
     if (_isRegistering || selectedCardId == null) return;
-    setState(() => _isRegistering = true);
 
     final provider = Provider.of<AppProvider>(context, listen: false);
+    if (!provider.canUseTransferMovil) {
+      if (mounted) setState(() => _accessDenied = true);
+      return;
+    }
+    setState(() => _isRegistering = true);
+
     final messenger = ScaffoldMessenger.of(context);
 
     final card = provider.cards.firstWhere(

@@ -707,7 +707,7 @@ class AppLocalizations {
       'borrower_delete_desc': '¿Estás seguro de que deseas eliminar a {name}? Esto no eliminará sus préstamos existentes, pero perderás la vinculación.',
 
       // Payment Form
-      'payment_pay_all': 'TODO',
+      'payment_pay_all': 'Pagar todo',
       'payment_exceeds_balance': 'El monto excede el saldo restante',
 
       // Loans Locked
@@ -2918,7 +2918,7 @@ class AppLocalizations {
       'borrower_delete_desc': 'Are you sure you want to delete {name}? This will not delete their existing loans, but you will lose the association.',
 
       // Payment Form
-      'payment_pay_all': 'ALL',
+      'payment_pay_all': 'Pay all',
       'payment_exceeds_balance': 'Amount exceeds outstanding balance',
 
       // Loans Locked
@@ -5288,7 +5288,7 @@ class AppLocalizations {
       'borrower_delete_desc': 'Êtes-vous sûr de vouloir supprimer {name} ? Cela ne supprimera pas ses prêts existants, mais vous perdrez le lien.',
 
       // Payment Form
-      'payment_pay_all': 'TOUT',
+      'payment_pay_all': 'Tout payer',
       'payment_exceeds_balance': 'Le montant dépasse le solde restant',
 
       // Loans Locked

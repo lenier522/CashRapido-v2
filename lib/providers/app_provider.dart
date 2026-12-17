@@ -842,6 +842,14 @@ class AppProvider with ChangeNotifier {
       _trialUnlocked ||
       _licenseType.level.index >= LicenseLevel.personal.index;
 
+  /// Acceso real a Transfermóvil desde los atajos.
+  ///
+  /// `transferMovilEnabled` es una preferencia persistida: sobrevive al
+  /// vencimiento de la licencia, así que por sí sola no autoriza nada. La
+  /// licencia vigente (o promo/prueba) sigue siendo obligatoria.
+  bool get canAccessTransferMovil =>
+      canUseTransferMovil && transferMovilEnabled;
+
   // Widgets (Enterprise Only)
   bool get canUseWidgets =>
       isPromoActive ||
