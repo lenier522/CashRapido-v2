@@ -205,6 +205,43 @@ class _GoalCard extends StatelessWidget {
               ),
             ],
           ),
+          Builder(
+            builder: (context) {
+              final DateTime now = DateTime.now();
+              final double? monthly = goal.suggestedMonthlySaving(now);
+              final DateTime? estimated = goal.estimatedCompletionDate(now);
+              if (monthly == null || estimated == null) {
+                return const SizedBox.shrink();
+              }
+              final DateFormat df = DateFormat('dd/MM/yyyy');
+              final String amount = '$symbol${monthly.toFormattedString()}';
+              return Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.lightbulb_outline_rounded,
+                      size: 16,
+                      color: secondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        context
+                            .t('savings_goal_suggestion_row')
+                            .replaceAll('{amount}', amount)
+                            .replaceAll('{date}', df.format(estimated)),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: secondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -242,8 +279,9 @@ Future<void> _openGoalForm(
       if (result.initialAmount > 0) {
         await provider.contributeToSavingGoal(created.id, result.initialAmount);
       }
-      if (context.mounted)
+      if (context.mounted) {
         CashSnack.success(context, context.t('savings_goal_added'));
+      }
     } else {
       await provider.updateSavingGoal(
         goal.copyWith(
@@ -255,12 +293,14 @@ Future<void> _openGoalForm(
           colorValue: result.colorValue,
         ),
       );
-      if (context.mounted)
+      if (context.mounted) {
         CashSnack.success(context, context.t('savings_goal_updated'));
+      }
     }
   } catch (_) {
-    if (context.mounted)
+    if (context.mounted) {
       CashSnack.error(context, context.t('operation_failed'));
+    }
   }
 }
 

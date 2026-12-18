@@ -28,12 +28,14 @@ Mejoras y nuevas funcionalidades propuestas para futuras versiones.
 Implementado con un modelo Hive propio y una pantalla dedicada:
 
 - `lib/models/saving_goal.dart` — `SavingGoal` (typeId 23) con `name`, `targetAmount`, `currentAmount`, `currency`, `deadline`, `createdAt` y `colorValue`; el progreso (`progress`, `progressPercent`, `remaining`, `isCompleted`) se deriva de los importes para no guardar estado duplicado.
-- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición y diálogo para aportar o retirar dinero. Por decisión de producto no existe acción de eliminar.
+- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición y diálogo para aportar o retirar dinero. Por decisión de producto no existe acción de eliminar. Muestra sugerencia de ahorro mensual y fecha estimada de cumplimiento.
+- `lib/models/saving_goal.dart` — calcula `suggestedMonthlySaving()` y `estimatedCompletionDate()` (por fecha límite o por ritmo de aportes).
 - Creación, edición y aportes en `AppProvider`: `addSavingGoal`, `updateSavingGoal` y `contributeToSavingGoal` (recorta los retiros para no bajar de cero), persistidos en la caja Hive `saving_goals`. Las metas no se pueden borrar.
+- Notificaciones locales al cruzar 50 %, 75 % y 100 % (`NotificationService.showSavingsGoalMilestone`) con deduplicación por meta/nivel en `AppProvider`.
 - Acceso desde Perfil → Funciones principales, con textos en español, inglés y francés.
 
 ### Trabajo restante
-- Notificaciones al 50 %, 75 % y 100 % de la meta (no incluido en esta entrega).
+- Ninguno.
 
 ---
 
@@ -68,9 +70,13 @@ Implementado con un parser puro y una pantalla de vista previa:
 - `fingerprint` y `filterDuplicates` evitan reimportar movimientos ya registrados y duplicados internos del archivo.
 - `lib/screens/statement_import_screen.dart` — selector con `file_picker`, decodificación UTF-8 con respaldo Latin-1, vista previa (máximo 50 filas), selección de cuenta de destino, importación con `bypassBalanceCheck` para no alterar el orden de los cargos, y gating con `canImportData`.
 
+- Mapeo manual de columnas para CSV (el usuario puede reasignar fecha/descripción/importe/moneda y se recalcula la vista previa).
+
 ### Limitación conocida
 - El archivo debe traer una columna de fecha reconocible; las líneas que no se interpretan se descartan y se informan en la vista previa.
-- El mapeo de columnas es automático (no configurable manualmente).
+
+### Trabajo restante
+- Ninguno.
 
 ---
 
@@ -89,8 +95,10 @@ Implementado en `lib/screens/net_worth_screen.dart` con snapshots mensuales en H
 ### Nota contable
 - Los préstamos se tratan como **cuentas por cobrar** (activo), no como pasivo: `remainingAmount` es lo que el prestatario aún debe. No se restan del patrimonio.
 
+- Foto automática al abrir la app/pantalla: crea la foto del mes si falta y la actualiza el último día del mes (además del guardado manual).
+
 ### Trabajo restante
-- Snapshot automático a fin de mes (hoy se guarda con una acción explícita del usuario).
+- Ninguno.
 
 ---
 

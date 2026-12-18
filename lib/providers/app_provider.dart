@@ -2637,6 +2637,68 @@ class AppProvider with ChangeNotifier {
         );
   }
 
+  static const String _savingGoalAlertStateKey = 'saving_goal_alert_state';
+
+  Future<void> _maybeNotifySavingsGoalMilestone(
+    SavingGoal before,
+    SavingGoal after,
+  ) async {
+    if (!_notificationsEnabled) return;
+    final int previousLevel = before.milestoneLevel;
+    final int level = after.milestoneLevel;
+    if (level <= previousLevel || level == 0) return;
+
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final Map<String, dynamic> state = _decodeBudgetAlertStateFromKey(
+      prefs,
+      _savingGoalAlertStateKey,
+    );
+    // Se guarda el mayor nivel notificado por meta (sin reinicio mensual).
+    final dynamic rawPrev = state[after.id];
+    final int notifiedLevel = rawPrev is int
+        ? rawPrev
+        : int.tryParse(rawPrev?.toString() ?? '') ?? 0;
+    if (level <= notifiedLevel) return;
+
+    state[after.id] = level;
+    await prefs.setString(_savingGoalAlertStateKey, jsonEncode(state));
+
+    final String langCode = _currentLocale?.languageCode ?? 'es';
+    String currencySymbol = after.currency;
+    for (final c in availableCurrencies) {
+      if (c.code == after.currency) {
+        currencySymbol = c.symbol;
+        break;
+      }
+    }
+    await _notificationService.showSavingsGoalMilestone(
+      langCode: langCode,
+      goalId: after.id,
+      goalName: after.name,
+      percent: after.progressPercent,
+      saved: after.currentAmount,
+      target: after.targetAmount,
+      currencySymbol: currencySymbol,
+      level: level,
+    );
+  }
+
+  Map<String, dynamic> _decodeBudgetAlertStateFromKey(
+    SharedPreferences prefs,
+    String key,
+  ) {
+    final String? raw = prefs.getString(key);
+    if (raw == null) return <String, dynamic>{};
+    try {
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) {
+        return decoded.map((key, value) => MapEntry(key.toString(), value));
+      }
+    } catch (_) {}
+    return <String, dynamic>{};
+  }
+
   /// Publica una notificación persistente cuando el gasto del mes en
   /// [categoryId] alcanza el 80 % o el 100 % de su presupuesto.
   ///
@@ -3094,6 +3156,7 @@ class AppProvider with ChangeNotifier {
     await _savingGoalBox.putAt(index, updated);
     _savingGoals[index] = updated;
     notifyListeners();
+    await _maybeNotifySavingsGoalMilestone(goal, updated);
   }
 
   // Las metas de ahorro solo se crean y se editan: no existe una operación de

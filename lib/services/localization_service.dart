@@ -91,29 +91,23 @@ class AppLocalizations {
       // ── Chat de soporte ──────────────────────────────────────────────────
       'support_title': 'Soporte',
       'support_row_desc': 'Chatea con el equipo de soporte',
-      'support_subtitle':
-          'Escríbenos tus dudas. Solo tú y el equipo de soporte pueden ver esta conversación.',
+      'support_subtitle': 'Escríbenos tus dudas. Solo tú y el equipo de soporte pueden ver esta conversación.',
       'support_empty_title': '¿En qué te ayudamos?',
-      'support_empty_desc':
-          'Escribe tu primera duda y el equipo de soporte te responderá por aquí.',
+      'support_empty_desc': 'Escribe tu primera duda y el equipo de soporte te responderá por aquí.',
       'support_input_hint': 'Escribe un mensaje…',
-      'support_send_error':
-          'No se pudo enviar el mensaje. Revisa tu conexión.',
+      'support_send_error': 'No se pudo enviar el mensaje. Revisa tu conexión.',
       'support_load_error': 'No se pudo cargar la conversación.',
       'support_retry': 'Reintentar',
       'support_need_login_title': 'Conecta tu cuenta',
-      'support_need_login_desc':
-          'El chat de soporte necesita tu cuenta de Google para identificarte. Después podrás escribirnos y recibir respuestas aquí.',
+      'support_need_login_desc': 'El chat de soporte necesita tu cuenta de Google para identificarte. Después podrás escribirnos y recibir respuestas aquí.',
       'support_connect': 'Conectar cuenta',
       'support_close_ticket': 'Cerrar ticket',
       'support_reopen_ticket': 'Reabrir ticket',
       'support_delete_conversation': 'Eliminar conversación',
       'support_delete_title': '¿Eliminar la conversación?',
-      'support_delete_desc':
-          'Se borrarán todos los mensajes de este ticket. Esta acción no se puede deshacer.',
+      'support_delete_desc': 'Se borrarán todos los mensajes de este ticket. Esta acción no se puede deshacer.',
       'support_closed_badge': 'Cerrado',
-      'support_closed_desc':
-          'Ticket cerrado. Ya no se pueden enviar mensajes; inicia una conversación nueva para volver a hablar con soporte.',
+      'support_closed_desc': 'Ticket cerrado. Ya no se pueden enviar mensajes; inicia una conversación nueva para volver a hablar con soporte.',
       'support_new_conversation': 'Nueva conversación',
       'support_history': 'Historial',
       'support_open_badge': 'Abierto',
@@ -1321,8 +1315,7 @@ class AppLocalizations {
       'budget_alert_100': 'Has superado el 100% del presupuesto de',
       'notif_budget_section': 'Presupuesto',
       'notif_budget': 'Alertas de presupuesto',
-      'notif_budget_desc':
-          'Avisa cuando una categoría supera el 80% o el 100% de su presupuesto mensual',
+      'notif_budget_desc': 'Avisa cuando una categoría supera el 80% o el 100% de su presupuesto mensual',
       'notif_budget_warning_title': 'Presupuesto casi agotado',
       'notif_budget_warning_body':
           '{category}: has gastado {spent} de {budget}',
@@ -1331,8 +1324,7 @@ class AppLocalizations {
           '{category}: has gastado {spent} de {budget}',
       'notif_budget_view': 'Ver gastos',
       'export_email': 'Enviar por correo',
-      'export_email_sub':
-          'Abre tu cliente de correo con el informe preparado',
+      'export_email_sub': 'Abre tu cliente de correo con el informe preparado',
       'email_report_subject': 'Informe CashRapido',
       'email_report_body': 'Adjunto el informe generado por CashRapido.',
       'email_opened': 'Cliente de correo abierto',
@@ -1725,8 +1717,7 @@ class AppLocalizations {
       'backup_password_confirm_label': 'Confirmar contraseña',
       'backup_password_short': 'La contraseña debe tener al menos 8 caracteres',
       'backup_password_mismatch': 'Las contraseñas no coinciden',
-      'backup_password_note':
-          'La contraseña no se guarda en la app. Necesítala para restaurar; sin ella no se puede recuperar el archivo.',
+      'backup_password_note': 'La contraseña no se guarda en la app. Necesítala para restaurar; sin ella no se puede recuperar el archivo.',
       'backup_encrypted_success': 'Respaldo cifrado creado',
       'backup_encrypted_error': 'No se pudo crear el respaldo cifrado',
       'restore_encrypted_success': 'Respaldo cifrado restaurado',
@@ -1935,11 +1926,9 @@ class AppLocalizations {
       'qvapay_success_title': 'Pago confirmado',
       'qvapay_error_title': 'No se pudo completar el pago',
       'qvapay_polling': 'Comprobación {n} de {max}',
-      'qvapay_polling_timeout':
-          'No pudimos confirmar el pago automáticamente. Pulsa «Ya pagué, verificar» en unos minutos.',
+      'qvapay_polling_timeout': 'No pudimos confirmar el pago automáticamente. Pulsa «Ya pagué, verificar» en unos minutos.',
       'qvapay_open': 'Abrir pago en QvaPay',
-      'qvapay_open_error':
-          'No se pudo abrir el enlace de pago. Inténtalo de nuevo desde el navegador.',
+      'qvapay_open_error': 'No se pudo abrir el enlace de pago. Inténtalo de nuevo desde el navegador.',
       'qvapay_check': 'Ya pagué, verificar',
       'qvapay_new_order': 'Crear nueva factura',
       'qvapay_done': 'Listo',
@@ -1949,12 +1938,9 @@ class AppLocalizations {
       'qvapay_cancelled':
           'El pedido fue cancelado. Puedes crear una factura nueva.',
       'qvapay_failed': 'El pago no se completó. Puedes intentarlo de nuevo.',
-      'qvapay_plan_mismatch':
-          'El plan pagado no coincide con la licencia seleccionada. Contacta con soporte.',
-      'qvapay_error':
-          'No se pudo conectar con el servidor de pagos. Revisa tu internet e inténtalo de nuevo.',
-      'qvapay_secure':
-          'El pago se procesa en QvaPay. CashRapido no guarda los datos de tu tarjeta.',
+      'qvapay_plan_mismatch': 'El plan pagado no coincide con la licencia seleccionada. Contacta con soporte.',
+      'qvapay_error': 'No se pudo conectar con el servidor de pagos. Revisa tu internet e inténtalo de nuevo.',
+      'qvapay_secure': 'El pago se procesa en QvaPay. CashRapido no guarda los datos de tu tarjeta.',
 
       // Holiday Promo
       'promo_title': '¡Feliz Año Nuevo! 🎉',
@@ -2180,7 +2166,8 @@ class AppLocalizations {
       'trial_ended_banner_desc': 'Tus datos están a salvo. La cuenta principal sigue activa y las cuentas adicionales están bloqueadas hasta que actives una licencia.',
       'locked_accounts_title': 'Cuentas bloqueadas',
       'locked_accounts_desc': 'Tienes {count} cuentas bloqueadas. Tus datos se conservan; activa una licencia para volver a usarlas.',
-      'account_locked_license': 'Esta cuenta está bloqueada hasta que actives una licencia.',
+      'account_locked_license':
+          'Esta cuenta está bloqueada hasta que actives una licencia.',
       'primary_account_delete_locked': 'No puedes eliminar la cuenta principal mientras haya cuentas bloqueadas. Activa una licencia para administrarlas.',
       // ── Metas de ahorro ──────────────────────────────────────────────────
       'feat_savings_goals': 'Metas de ahorro',
@@ -2209,9 +2196,20 @@ class AppLocalizations {
       'savings_goal_invalid_name': 'Escribe un nombre para la meta',
       'savings_goal_invalid_target': 'El objetivo debe ser mayor que cero',
       'savings_goal_invalid_amount': 'Escribe un importe válido',
+      'savings_goal_monthly_suggestion': 'Ahorro sugerido: {amount}/mes',
+      'savings_goal_estimated_date': 'Fecha estimada: {date}',
+      'savings_goal_suggestion_row':
+          'Ahorro sugerido: {amount}/mes · Fecha estimada: {date}',
+      'notif_savings_goal_title': 'Meta de ahorro',
+      'notif_savings_goal_50': 'Vas por la mitad de "{name}": llevas {percent}% ({saved} de {target}).',
+      'notif_savings_goal_75':
+          '¡Buen ritmo! "{name}" va al {percent}% ({saved} de {target}).',
+      'notif_savings_goal_100':
+          '¡Meta cumplida! Alcanzaste "{name}" ({saved} de {target}).',
       // ── Patrimonio neto ──────────────────────────────────────────────────
       'feat_net_worth': 'Patrimonio neto',
-      'feat_net_worth_desc': 'Cuánto tienes sumando cuentas, inventario y préstamos',
+      'feat_net_worth_desc':
+          'Cuánto tienes sumando cuentas, inventario y préstamos',
       'net_worth_title': 'Patrimonio neto',
       'net_worth_current': 'Patrimonio actual',
       'net_worth_month_change': 'Cambio del último mes: {value}',
@@ -2225,12 +2223,14 @@ class AppLocalizations {
       'net_worth_receivables': 'Préstamos por cobrar',
       'net_worth_receivables_hint': 'Saldo pendiente de tus préstamos',
       'net_worth_total': 'Total',
-      'net_worth_chart_empty': 'Guarda una foto del mes para empezar a ver tu evolución.',
+      'net_worth_chart_empty':
+          'Guarda una foto del mes para empezar a ver tu evolución.',
       'net_worth_evolution': 'Evolución',
       'net_worth_evolution_desc': 'Una foto por mes',
       // ── Importar estado de cuenta ────────────────────────────────────────
       'feat_import_statement': 'Importar estado de cuenta',
-      'feat_import_statement_desc': 'Carga movimientos desde un archivo CSV u OFX',
+      'feat_import_statement_desc':
+          'Carga movimientos desde un archivo CSV u OFX',
       'import_statement_title': 'Importar estado de cuenta',
       'import_statement_subtitle': 'Elige un archivo CSV u OFX de tu banco. Verás una vista previa antes de crear los movimientos.',
       'import_no_file': 'Ningún archivo seleccionado',
@@ -2242,9 +2242,17 @@ class AppLocalizations {
       'import_skipped': 'Líneas omitidas',
       'import_duplicates': 'Ya existentes',
       'import_choose_account': 'Cuenta de destino',
-      'import_nothing_new': 'Todos los movimientos de este archivo ya están registrados.',
+      'import_nothing_new':
+          'Todos los movimientos de este archivo ya están registrados.',
       'import_confirm': 'Importar movimientos',
       'import_no_accounts': 'Crea una cuenta antes de importar movimientos.',
+      'import_map_columns': 'Mapear columnas',
+      'import_map_hint': 'Si la detección automática no es correcta, asigna cada columna manualmente.',
+      'import_col_date': 'Columna de fecha',
+      'import_col_description': 'Columna de descripción',
+      'import_col_amount': 'Columna de importe',
+      'import_col_currency': 'Columna de moneda (opcional)',
+      'import_col_none': 'Ninguna',
       'import_read_error': 'No se pudo leer el archivo.',
       'import_empty': 'No se encontraron movimientos en el archivo.',
       'import_success': '{count} movimientos importados',
@@ -2329,8 +2337,7 @@ class AppLocalizations {
       // ── Support chat ─────────────────────────────────────────────────────
       'support_title': 'Support',
       'support_row_desc': 'Chat with the support team',
-      'support_subtitle':
-          'Send us your questions. Only you and the support team can see this conversation.',
+      'support_subtitle': 'Send us your questions. Only you and the support team can see this conversation.',
       'support_empty_title': 'How can we help?',
       'support_empty_desc':
           'Write your first question and the support team will reply here.',
@@ -2340,8 +2347,7 @@ class AppLocalizations {
       'support_load_error': 'Could not load the conversation.',
       'support_retry': 'Retry',
       'support_need_login_title': 'Connect your account',
-      'support_need_login_desc':
-          'Support chat needs your Google account to identify you. Then you can write to us and get replies here.',
+      'support_need_login_desc': 'Support chat needs your Google account to identify you. Then you can write to us and get replies here.',
       'support_connect': 'Connect account',
       'support_close_ticket': 'Close ticket',
       'support_reopen_ticket': 'Reopen ticket',
@@ -2350,14 +2356,14 @@ class AppLocalizations {
       'support_delete_desc':
           'All messages in this ticket will be deleted. This cannot be undone.',
       'support_closed_badge': 'Closed',
-      'support_closed_desc':
-          'Ticket closed. You can no longer send messages; start a new conversation to talk to support again.',
+      'support_closed_desc': 'Ticket closed. You can no longer send messages; start a new conversation to talk to support again.',
       'support_new_conversation': 'New conversation',
       'support_history': 'History',
       'support_open_badge': 'Open',
       'support_closed_done': 'Ticket closed',
       'support_reopened_done': 'Ticket reopened',
-      'support_action_error': 'Could not complete the action. Please try again.',
+      'support_action_error':
+          'Could not complete the action. Please try again.',
       'admin_inbox_title': 'Support',
       'admin_inbox_row_desc': 'Conversations from all clients',
       'admin_inbox_empty': 'No conversations yet.',
@@ -3562,8 +3568,7 @@ class AppLocalizations {
           'Please find attached the report generated by CashRapido.',
       'email_opened': 'Email app opened',
       'email_not_available': 'Could not open the email app',
-      'email_fallback_shared':
-          'Email app unavailable; report ready to share',
+      'email_fallback_shared': 'Email app unavailable; report ready to share',
 
       // Settings Extended
       'sync_drive_title': 'Google Drive backup',
@@ -3939,16 +3944,14 @@ class AppLocalizations {
       'chart_type_line': 'Trend',
       'backup_success': 'Backup created successfully',
       'encrypted_backup_title': 'Encrypted backup',
-      'encrypted_backup_sub':
-          'Protect the copy with a password only you know',
+      'encrypted_backup_sub': 'Protect the copy with a password only you know',
       'encrypted_restore_title': 'Restore encrypted backup',
       'encrypted_restore_sub': 'Enter the backup password',
       'backup_password_label': 'Backup password (min. 8 characters)',
       'backup_password_confirm_label': 'Confirm password',
       'backup_password_short': 'Password must be at least 8 characters',
       'backup_password_mismatch': 'Passwords do not match',
-      'backup_password_note':
-          'The password is not stored in the app. You will need it to restore; without it the file cannot be recovered.',
+      'backup_password_note': 'The password is not stored in the app. You will need it to restore; without it the file cannot be recovered.',
       'backup_encrypted_success': 'Encrypted backup created',
       'backup_encrypted_error': 'Could not create the encrypted backup',
       'restore_encrypted_success': 'Encrypted backup restored',
@@ -4160,8 +4163,7 @@ class AppLocalizations {
       'qvapay_success_title': 'Payment confirmed',
       'qvapay_error_title': 'Payment could not be completed',
       'qvapay_polling': 'Check {n} of {max}',
-      'qvapay_polling_timeout':
-          'We could not confirm the payment automatically. Tap “I already paid” in a few minutes.',
+      'qvapay_polling_timeout': 'We could not confirm the payment automatically. Tap “I already paid” in a few minutes.',
       'qvapay_open': 'Open payment in QvaPay',
       'qvapay_open_error':
           'Could not open the payment link. Please try again from the browser.',
@@ -4174,12 +4176,9 @@ class AppLocalizations {
       'qvapay_cancelled':
           'The order was cancelled. You can create a new invoice.',
       'qvapay_failed': 'The payment was not completed. You can try again.',
-      'qvapay_plan_mismatch':
-          'The paid plan does not match the selected license. Please contact support.',
-      'qvapay_error':
-          'Could not connect to the payment server. Check your internet and try again.',
-      'qvapay_secure':
-          'Payment is processed by QvaPay. CashRapido does not store your card details.',
+      'qvapay_plan_mismatch': 'The paid plan does not match the selected license. Please contact support.',
+      'qvapay_error': 'Could not connect to the payment server. Check your internet and try again.',
+      'qvapay_secure': 'Payment is processed by QvaPay. CashRapido does not store your card details.',
 
       // Holiday Promo
       'promo_title': 'Happy New Year! 🎉',
@@ -4403,7 +4402,8 @@ class AppLocalizations {
       'trial_ended_banner_desc': 'Your data is safe. The primary account remains active and additional accounts are locked until you activate a license.',
       'locked_accounts_title': 'Locked accounts',
       'locked_accounts_desc': 'You have {count} locked accounts. Your data is kept; activate a license to use them again.',
-      'account_locked_license': 'This account is locked until you activate a license.',
+      'account_locked_license':
+          'This account is locked until you activate a license.',
       'primary_account_delete_locked': 'You cannot delete the primary account while other accounts are locked. Activate a license to manage them.',
       // ── Savings goals ────────────────────────────────────────────────────
       'feat_savings_goals': 'Savings goals',
@@ -4432,9 +4432,21 @@ class AppLocalizations {
       'savings_goal_invalid_name': 'Enter a name for the goal',
       'savings_goal_invalid_target': 'The target must be greater than zero',
       'savings_goal_invalid_amount': 'Enter a valid amount',
+      'savings_goal_monthly_suggestion': 'Suggested saving: {amount}/month',
+      'savings_goal_estimated_date': 'Estimated date: {date}',
+      'savings_goal_suggestion_row':
+          'Suggested saving: {amount}/month · Estimated date: {date}',
+      'notif_savings_goal_title': 'Savings goal',
+      'notif_savings_goal_50':
+          'You are halfway through "{name}": {percent}% ({saved} of {target}).',
+      'notif_savings_goal_75':
+          'Great pace! "{name}" is at {percent}% ({saved} of {target}).',
+      'notif_savings_goal_100':
+          'Goal reached! You completed "{name}" ({saved} of {target}).',
       // ── Net worth ────────────────────────────────────────────────────────
       'feat_net_worth': 'Net worth',
-      'feat_net_worth_desc': 'What you own across accounts, inventory and loans',
+      'feat_net_worth_desc':
+          'What you own across accounts, inventory and loans',
       'net_worth_title': 'Net worth',
       'net_worth_current': 'Current net worth',
       'net_worth_month_change': 'Last month change: {value}',
@@ -4448,7 +4460,8 @@ class AppLocalizations {
       'net_worth_receivables': 'Loans receivable',
       'net_worth_receivables_hint': 'Outstanding balance of your loans',
       'net_worth_total': 'Total',
-      'net_worth_chart_empty': 'Save a monthly snapshot to start seeing your trend.',
+      'net_worth_chart_empty':
+          'Save a monthly snapshot to start seeing your trend.',
       'net_worth_evolution': 'Trend',
       'net_worth_evolution_desc': 'One snapshot per month',
       // ── Import statement ─────────────────────────────────────────────────
@@ -4465,9 +4478,18 @@ class AppLocalizations {
       'import_skipped': 'Skipped lines',
       'import_duplicates': 'Already recorded',
       'import_choose_account': 'Destination account',
-      'import_nothing_new': 'Every transaction in this file is already recorded.',
+      'import_nothing_new':
+          'Every transaction in this file is already recorded.',
       'import_confirm': 'Import transactions',
       'import_no_accounts': 'Create an account before importing transactions.',
+      'import_map_columns': 'Map columns',
+      'import_map_hint':
+          'If automatic detection is wrong, assign each column manually.',
+      'import_col_date': 'Date column',
+      'import_col_description': 'Description column',
+      'import_col_amount': 'Amount column',
+      'import_col_currency': 'Currency column (optional)',
+      'import_col_none': 'None',
       'import_read_error': 'The file could not be read.',
       'import_empty': 'No transactions were found in the file.',
       'import_success': '{count} transactions imported',
@@ -4553,36 +4575,30 @@ class AppLocalizations {
       // ── Chat de support ──────────────────────────────────────────────────
       'support_title': 'Support',
       'support_row_desc': 'Discutez avec l’équipe de support',
-      'support_subtitle':
-          'Envoyez-nous vos questions. Seuls vous et l’équipe de support pouvez voir cette conversation.',
+      'support_subtitle': 'Envoyez-nous vos questions. Seuls vous et l’équipe de support pouvez voir cette conversation.',
       'support_empty_title': 'Comment pouvons-nous vous aider ?',
-      'support_empty_desc':
-          'Écrivez votre première question et l’équipe de support vous répondra ici.',
+      'support_empty_desc': 'Écrivez votre première question et l’équipe de support vous répondra ici.',
       'support_input_hint': 'Écrivez un message…',
       'support_send_error':
           'Impossible d’envoyer le message. Vérifiez votre connexion.',
       'support_load_error': 'Impossible de charger la conversation.',
       'support_retry': 'Réessayer',
       'support_need_login_title': 'Connectez votre compte',
-      'support_need_login_desc':
-          'Le chat de support a besoin de votre compte Google pour vous identifier. Vous pourrez ensuite nous écrire et recevoir des réponses ici.',
+      'support_need_login_desc': 'Le chat de support a besoin de votre compte Google pour vous identifier. Vous pourrez ensuite nous écrire et recevoir des réponses ici.',
       'support_connect': 'Connecter le compte',
       'support_close_ticket': 'Fermer le ticket',
       'support_reopen_ticket': 'Rouvrir le ticket',
       'support_delete_conversation': 'Supprimer la conversation',
       'support_delete_title': 'Supprimer cette conversation ?',
-      'support_delete_desc':
-          'Tous les messages de ce ticket seront supprimés. Cette action est irréversible.',
+      'support_delete_desc': 'Tous les messages de ce ticket seront supprimés. Cette action est irréversible.',
       'support_closed_badge': 'Fermé',
-      'support_closed_desc':
-          'Ticket fermé. Vous ne pouvez plus envoyer de messages ; démarrez une nouvelle conversation pour reparler au support.',
+      'support_closed_desc': 'Ticket fermé. Vous ne pouvez plus envoyer de messages ; démarrez une nouvelle conversation pour reparler au support.',
       'support_new_conversation': 'Nouvelle conversation',
       'support_history': 'Historique',
       'support_open_badge': 'Ouvert',
       'support_closed_done': 'Ticket fermé',
       'support_reopened_done': 'Ticket rouvert',
-      'support_action_error':
-          'Impossible de terminer l’action. Réessayez.',
+      'support_action_error': 'Impossible de terminer l’action. Réessayez.',
       'admin_inbox_title': 'Support',
       'admin_inbox_row_desc': 'Conversations de tous les clients',
       'admin_inbox_empty': 'Aucune conversation pour le moment.',
@@ -5657,8 +5673,7 @@ class AppLocalizations {
       'budget_alert_100': 'Vous avez dépassé 100% du budget de',
       'notif_budget_section': 'Budget',
       'notif_budget': 'Alertes de budget',
-      'notif_budget_desc':
-          'Prévient lorsqu\'une catégorie dépasse 80 % ou 100 % de son budget mensuel',
+      'notif_budget_desc': 'Prévient lorsqu\'une catégorie dépasse 80 % ou 100 % de son budget mensuel',
       'notif_budget_warning_title': 'Budget presque épuisé',
       'notif_budget_warning_body':
           '{category} : vous avez dépensé {spent} sur {budget}',
@@ -6232,14 +6247,15 @@ class AppLocalizations {
       'encrypted_restore_sub': 'Saisissez le mot de passe de la sauvegarde',
       'backup_password_label': 'Mot de passe (min. 8 caractères)',
       'backup_password_confirm_label': 'Confirmer le mot de passe',
-      'backup_password_short': 'Le mot de passe doit contenir 8 caractères minimum',
+      'backup_password_short':
+          'Le mot de passe doit contenir 8 caractères minimum',
       'backup_password_mismatch': 'Les mots de passe ne correspondent pas',
-      'backup_password_note':
-          'Le mot de passe n’est pas enregistré dans l’application. Il vous sera nécessaire pour restaurer ; sans lui, le fichier est irrécupérable.',
+      'backup_password_note': 'Le mot de passe n’est pas enregistré dans l’application. Il vous sera nécessaire pour restaurer ; sans lui, le fichier est irrécupérable.',
       'backup_encrypted_success': 'Sauvegarde chiffrée créée',
       'backup_encrypted_error': 'Impossible de créer la sauvegarde chiffrée',
       'restore_encrypted_success': 'Sauvegarde chiffrée restaurée',
-      'restore_encrypted_error': 'Impossible de restaurer la sauvegarde chiffrée',
+      'restore_encrypted_error':
+          'Impossible de restaurer la sauvegarde chiffrée',
 
       // Security Dialogs
       'set_pin_title': 'Définir PIN',
@@ -6409,11 +6425,9 @@ class AppLocalizations {
       'qvapay_success_title': 'Paiement confirmé',
       'qvapay_error_title': 'Le paiement n\'a pas pu être effectué',
       'qvapay_polling': 'Vérification {n} sur {max}',
-      'qvapay_polling_timeout':
-          'Nous n\'avons pas pu confirmer le paiement automatiquement. Touchez « J\'ai déjà payé » dans quelques minutes.',
+      'qvapay_polling_timeout': 'Nous n\'avons pas pu confirmer le paiement automatiquement. Touchez « J\'ai déjà payé » dans quelques minutes.',
       'qvapay_open': 'Ouvrir le paiement dans QvaPay',
-      'qvapay_open_error':
-          'Impossible d\'ouvrir le lien de paiement. Réessayez depuis le navigateur.',
+      'qvapay_open_error': 'Impossible d\'ouvrir le lien de paiement. Réessayez depuis le navigateur.',
       'qvapay_check': 'J\'ai déjà payé, vérifier',
       'qvapay_new_order': 'Créer une nouvelle facture',
       'qvapay_done': 'Terminé',
@@ -6423,12 +6437,9 @@ class AppLocalizations {
       'qvapay_cancelled':
           'La commande a été annulée. Vous pouvez créer une nouvelle facture.',
       'qvapay_failed': 'Le paiement n\'a pas été effectué. Réessayez.',
-      'qvapay_plan_mismatch':
-          'Le plan payé ne correspond pas à la licence sélectionnée. Contactez le support.',
-      'qvapay_error':
-          'Impossible de joindre le serveur de paiement. Vérifiez votre connexion et réessayez.',
-      'qvapay_secure':
-          'Le paiement est traité par QvaPay. CashRapido ne conserve pas les données de votre carte.',
+      'qvapay_plan_mismatch': 'Le plan payé ne correspond pas à la licence sélectionnée. Contactez le support.',
+      'qvapay_error': 'Impossible de joindre le serveur de paiement. Vérifiez votre connexion et réessayez.',
+      'qvapay_secure': 'Le paiement est traité par QvaPay. CashRapido ne conserve pas les données de votre carte.',
 
       // Holiday Promo
       'promo_title': 'Bonne Année ! 🎉',
@@ -6653,13 +6664,16 @@ class AppLocalizations {
       'trial_ended_banner_desc': 'Vos données sont en sécurité. Le compte principal reste actif et les comptes supplémentaires sont verrouillés jusqu’à l’activation d’une licence.',
       'locked_accounts_title': 'Comptes verrouillés',
       'locked_accounts_desc': 'Vous avez {count} comptes verrouillés. Vos données sont conservées ; activez une licence pour les réutiliser.',
-      'account_locked_license': 'Ce compte est verrouillé jusqu’à l’activation d’une licence.',
+      'account_locked_license':
+          'Ce compte est verrouillé jusqu’à l’activation d’une licence.',
       'primary_account_delete_locked': 'Vous ne pouvez pas supprimer le compte principal tant que d’autres comptes sont verrouillés. Activez une licence pour les gérer.',
       // ── Objectifs d'épargne ──────────────────────────────────────────────
       'feat_savings_goals': 'Objectifs d’épargne',
-      'feat_savings_goals_desc': 'Épargnez vers un objectif et suivez votre progression',
+      'feat_savings_goals_desc':
+          'Épargnez vers un objectif et suivez votre progression',
       'savings_goals_title': 'Objectifs d’épargne',
-      'savings_goals_subtitle': 'Chaque versement s’ajoute à la progression de son objectif.',
+      'savings_goals_subtitle':
+          'Chaque versement s’ajoute à la progression de son objectif.',
       'savings_goal_empty_title': 'Aucun objectif pour l’instant',
       'savings_goal_empty_message': 'Créez un objectif d’épargne et enregistrez vos versements pour voir ce qu’il reste.',
       'savings_goal_new': 'Nouvel objectif',
@@ -6682,9 +6696,19 @@ class AppLocalizations {
       'savings_goal_invalid_name': 'Saisissez un nom pour l’objectif',
       'savings_goal_invalid_target': 'L’objectif doit être supérieur à zéro',
       'savings_goal_invalid_amount': 'Saisissez un montant valide',
+      'savings_goal_monthly_suggestion': 'Épargne suggérée : {amount}/mois',
+      'savings_goal_estimated_date': 'Date estimée : {date}',
+      'savings_goal_suggestion_row':
+          'Épargne suggérée : {amount}/mois · Date estimée : {date}',
+      'notif_savings_goal_title': 'Objectif d’épargne',
+      'notif_savings_goal_50': 'Vous êtes à mi-chemin de « {name} » : {percent} % ({saved} sur {target}).',
+      'notif_savings_goal_75':
+          'Bon rythme ! « {name} » est à {percent} % ({saved} sur {target}).',
+      'notif_savings_goal_100': 'Objectif atteint ! Vous avez complété « {name} » ({saved} sur {target}).',
       // ── Patrimoine net ───────────────────────────────────────────────────
       'feat_net_worth': 'Patrimoine net',
-      'feat_net_worth_desc': 'Ce que vous possédez entre comptes, stock et prêts',
+      'feat_net_worth_desc':
+          'Ce que vous possédez entre comptes, stock et prêts',
       'net_worth_title': 'Patrimoine net',
       'net_worth_current': 'Patrimoine actuel',
       'net_worth_month_change': 'Variation du dernier mois : {value}',
@@ -6698,12 +6722,14 @@ class AppLocalizations {
       'net_worth_receivables': 'Prêts à encaisser',
       'net_worth_receivables_hint': 'Solde restant de vos prêts',
       'net_worth_total': 'Total',
-      'net_worth_chart_empty': 'Enregistrez une photo du mois pour voir votre évolution.',
+      'net_worth_chart_empty':
+          'Enregistrez une photo du mois pour voir votre évolution.',
       'net_worth_evolution': 'Évolution',
       'net_worth_evolution_desc': 'Une photo par mois',
       // ── Importer un relevé ───────────────────────────────────────────────
       'feat_import_statement': 'Importer un relevé',
-      'feat_import_statement_desc': 'Chargez des opérations depuis un fichier CSV ou OFX',
+      'feat_import_statement_desc':
+          'Chargez des opérations depuis un fichier CSV ou OFX',
       'import_statement_title': 'Importer un relevé',
       'import_statement_subtitle': 'Choisissez un fichier CSV ou OFX de votre banque. Un aperçu s’affiche avant de créer les opérations.',
       'import_no_file': 'Aucun fichier sélectionné',
@@ -6715,9 +6741,17 @@ class AppLocalizations {
       'import_skipped': 'Lignes ignorées',
       'import_duplicates': 'Déjà enregistrées',
       'import_choose_account': 'Compte de destination',
-      'import_nothing_new': 'Toutes les opérations de ce fichier sont déjà enregistrées.',
+      'import_nothing_new':
+          'Toutes les opérations de ce fichier sont déjà enregistrées.',
       'import_confirm': 'Importer les opérations',
       'import_no_accounts': 'Créez un compte avant d’importer des opérations.',
+      'import_map_columns': 'Associer les colonnes',
+      'import_map_hint': 'Si la détection automatique est incorrecte, assignez chaque colonne manuellement.',
+      'import_col_date': 'Colonne date',
+      'import_col_description': 'Colonne description',
+      'import_col_amount': 'Colonne montant',
+      'import_col_currency': 'Colonne devise (facultatif)',
+      'import_col_none': 'Aucune',
       'import_read_error': 'Le fichier n’a pas pu être lu.',
       'import_empty': 'Aucune opération trouvée dans le fichier.',
       'import_success': '{count} opérations importées',

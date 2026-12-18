@@ -13,6 +13,9 @@
 - Los respaldos locales y la copia en la nube ahora incluyen las metas de ahorro y el historial de patrimonio neto, para que no se pierdan al restaurar en otro teléfono.
 - Presupuestos por categoría: el gasto del mes se convierte a la moneda principal antes de compararlo con el presupuesto (ya no se suman CUP, USD y EUR como si valieran lo mismo).
 - Al restaurar una copia local o de Google Drive, también se cierra el historial del asistente IA antes de reemplazar los archivos, para evitar datos viejos o dañados después de restaurar.
+- Metas de ahorro: avisos al llegar al 50%, 75% y 100%, y sugerencia de ahorro mensual con fecha estimada para cumplir la meta.
+- Patrimonio neto: la foto del mes se guarda automáticamente (y se actualiza el último día del mes).
+- Importación de estados de cuenta: opción para mapear manualmente las columnas del CSV antes de importar.
 
 ## [2.11.1] – 2026-12-13
 

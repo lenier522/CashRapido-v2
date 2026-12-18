@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+
 import 'dart:math';
+
 import 'localization_service.dart';
 
 class NotificationService {
@@ -127,7 +129,11 @@ class NotificationService {
   }) async {
     if (!_initialized) return;
     if (dailyReminderEnabled) {
-      await scheduleDailyReminder(langCode, dailyReminderHour, dailyReminderMinute);
+      await scheduleDailyReminder(
+        langCode,
+        dailyReminderHour,
+        dailyReminderMinute,
+      );
     } else {
       await cancelDailyReminder();
     }
@@ -152,7 +158,11 @@ class NotificationService {
   }
 
   // Daily reminder at custom time
-  Future<void> scheduleDailyReminder(String langCode, int hour, int minute) async {
+  Future<void> scheduleDailyReminder(
+    String langCode,
+    int hour,
+    int minute,
+  ) async {
     if (!_initialized) return;
     final title = AppLocalizations.getString(langCode, 'notif_daily_title');
     final body = AppLocalizations.getString(langCode, 'notif_daily_body');
@@ -341,7 +351,10 @@ class NotificationService {
     );
   }
 
-  Future<void> cancelInstallmentReminder(String loanId, int installmentNumber) async {
+  Future<void> cancelInstallmentReminder(
+    String loanId,
+    int installmentNumber,
+  ) async {
     if (!_initialized) return;
     final notificationId = (loanId.hashCode + installmentNumber) & 0x7FFFFFFF;
     await _notifications.cancel(notificationId);
@@ -421,6 +434,54 @@ class NotificationService {
         ),
       ),
       payload: 'budget:$categoryId',
+    );
+  }
+
+  int _savingsGoalNotificationId(String goalId) =>
+      0x50000000 | (_stableHash(goalId) & 0x0FFFFFFF);
+
+  Future<void> showSavingsGoalMilestone({
+    required String langCode,
+    required String goalId,
+    required String goalName,
+    required int percent,
+    required double saved,
+    required double target,
+    required String currencySymbol,
+    required int level,
+  }) async {
+    if (!_initialized) return;
+    final String title = AppLocalizations.getString(
+      langCode,
+      'notif_savings_goal_title',
+    );
+    final String key = switch (level) {
+      100 => 'notif_savings_goal_100',
+      75 => 'notif_savings_goal_75',
+      _ => 'notif_savings_goal_50',
+    };
+    final String body = AppLocalizations.getString(langCode, key)
+        .replaceAll('{name}', goalName)
+        .replaceAll('{percent}', '$percent')
+        .replaceAll('{saved}', '$currencySymbol${saved.toStringAsFixed(2)}')
+        .replaceAll('{target}', '$currencySymbol${target.toStringAsFixed(2)}');
+
+    await _notifications.show(
+      _savingsGoalNotificationId(goalId),
+      title,
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'savings_goal_alerts',
+          'Metas de ahorro',
+          channelDescription:
+              'Avisos cuando una meta de ahorro alcanza 50%, 75% o 100%',
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+      payload: 'savings_goal:$goalId',
     );
   }
 

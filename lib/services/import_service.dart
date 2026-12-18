@@ -78,9 +78,11 @@ class ImportService {
   /// Columnas reconocidas por nombre: fecha/date, descripción/concepto/memo,
   /// importe/monto/amount y moneda/currency. Sin encabezado se asume
   /// `fecha, descripción, importe` o `fecha, importe, descripción`.
+  /// [columnMapping] permite mapeo manual (índices de columna).
   ImportParseResult parseCsv(
     String content, {
     String defaultCurrency = 'CUP',
+    Map<String, int>? columnMapping,
   }) {
     final List<String> rawLines = content
         .split(RegExp(r'\r\n|\n|\r'))
@@ -94,16 +96,21 @@ class ImportService {
         .map((String line) => _splitCsvLine(line, delimiter))
         .toList();
 
-    final Map<String, int>? header = _mapHeader(rows.first);
-    final int firstDataRow = header == null ? 0 : 1;
+    final Map<String, int>? header = columnMapping ?? _mapHeader(rows.first);
+    final bool usingManual = columnMapping != null;
+    final int firstDataRow = (header == null || usingManual) ? 0 : 1;
+    // Si el mapeo manual se aplicó sobre un CSV con encabezado detectado,
+    // saltamos la fila de encabezado.
+    final bool manualOverHeader = usingManual && _mapHeader(rows.first) != null;
+    final int startRow = manualOverHeader ? 1 : firstDataRow;
 
     int dateIdx = header?['date'] ?? 0;
     int descIdx = header?['description'] ?? 1;
     int amountIdx = header?['amount'] ?? 2;
     int currencyIdx = header?['currency'] ?? -1;
 
-    // Sin encabezado: adivina el orden de descripción/importe según qué
-    // columna se puede interpretar como número.
+    // Sin encabezado ni mapeo manual: adivina el orden de descripción/importe
+    // según qué columna se puede interpretar como número.
     if (header == null && rows.first.length >= 3) {
       final bool secondIsAmount = _tryParseAmount(rows.first[1]) != null;
       final bool thirdIsAmount = _tryParseAmount(rows.first[2]) != null;
@@ -116,7 +123,7 @@ class ImportService {
     final List<ImportedTransaction> parsed = <ImportedTransaction>[];
     int skipped = 0;
 
-    for (int i = firstDataRow; i < rows.length; i++) {
+    for (int i = startRow; i < rows.length; i++) {
       final List<String> row = rows[i];
       if (row.length <= dateIdx || row.length <= descIdx) {
         skipped++;
@@ -154,6 +161,38 @@ class ImportService {
       format: 'csv',
     );
   }
+
+  /// Devuelve los encabezados/primera fila como nombres de columna para mapeo manual.
+  List<String> csvHeaders(String content) {
+    final List<String> rawLines = content
+        .split(RegExp(r'\r\n|\n|\r'))
+        .map((String line) => line.trim())
+        .where((String line) => line.isNotEmpty)
+        .toList();
+    if (rawLines.isEmpty) return const <String>[];
+    final String delimiter = _detectDelimiter(rawLines.first);
+    final List<String> first = _splitCsvLine(rawLines.first, delimiter);
+    final bool hasHeader = _mapHeader(first) != null;
+    if (hasHeader) return first;
+    // Sin encabezado: nombres genéricos por índice.
+    return List<String>.generate(first.length, (i) => 'Columna ${i + 1}');
+  }
+
+  /// Detecta un mapeo automático de columnas para CSV (o null si no hay encabezado).
+  Map<String, int>? detectCsvMapping(String content) {
+    final List<String> rawLines = content
+        .split(RegExp(r'\r\n|\n|\r'))
+        .map((String line) => line.trim())
+        .where((String line) => line.isNotEmpty)
+        .toList();
+    if (rawLines.isEmpty) return null;
+    final String delimiter = _detectDelimiter(rawLines.first);
+    final List<String> first = _splitCsvLine(rawLines.first, delimiter);
+    return _mapHeader(first);
+  }
+
+  /// Indica si la primera fila parece encabezado.
+  bool csvHasHeader(String content) => detectCsvMapping(content) != null;
 
   Map<String, int>? _mapHeader(List<String> row) {
     final Map<String, int> map = <String, int>{};
@@ -278,10 +317,7 @@ class ImportService {
   /// Sólo se interesan los bloques `<STMTTRN>`; los saldos y encabezados se
   /// ignoran. Es tolerante a archivos sin etiquetas de cierre, como es habitual
   /// en OFX 1.x.
-  ImportParseResult parseOfx(
-    String content, {
-    String defaultCurrency = 'CUP',
-  }) {
+  ImportParseResult parseOfx(String content, {String defaultCurrency = 'CUP'}) {
     final List<ImportedTransaction> parsed = <ImportedTransaction>[];
     int skipped = 0;
 
@@ -422,9 +458,8 @@ class ImportService {
     if (text.isEmpty) return null;
 
     // ISO con hora: 2024-01-31T10:00:00 o 2024-01-31 10:00
-    final RegExpMatch? iso = RegExp(
-      r'^(\d{4})-(\d{1,2})-(\d{1,2})',
-    ).firstMatch(text);
+    final RegExpMatch? iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})')
+        .firstMatch(text);
     if (iso != null) {
       return _buildDate(iso.group(1)!, iso.group(2)!, iso.group(3)!);
     }
@@ -623,10 +658,7 @@ class ImportService {
   /// [categories] debe venir ya filtrada por el flujo (gasto o ingreso). Se
   /// prioriza una coincidencia por nombre de categoría; si no, se usa el
   /// diccionario de palabras clave. Devuelve `null` cuando no hay coincidencia.
-  String? suggestCategoryId(
-    String description,
-    List<Category> categories,
-  ) {
+  String? suggestCategoryId(String description, List<Category> categories) {
     if (categories.isEmpty) return null;
     final String text = _normalizeText(description);
 
@@ -721,10 +753,7 @@ class ImportService {
     Iterable<InternalTransaction> existing,
   ) {
     final Set<String> seen = existing
-        .map(
-          (InternalTransaction t) =>
-              fingerprint(t.date, t.amount, t.title),
-        )
+        .map((InternalTransaction t) => fingerprint(t.date, t.amount, t.title))
         .toSet();
 
     final List<ImportedTransaction> unique = <ImportedTransaction>[];

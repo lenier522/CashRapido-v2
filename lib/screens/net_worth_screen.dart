@@ -41,8 +41,47 @@ class _NetWorthBreakdown {
 /// negocios (a precio de venta) y el dinero pendiente de cobro de los préstamos.
 /// Cada mes se puede guardar una foto del valor total para dibujar la evolución
 /// en el tiempo sin recalcular el historial de movimientos.
-class NetWorthScreen extends StatelessWidget {
+class NetWorthScreen extends StatefulWidget {
   const NetWorthScreen({super.key});
+
+  @override
+  State<NetWorthScreen> createState() => _NetWorthScreenState();
+}
+
+class _NetWorthScreenState extends State<NetWorthScreen> {
+  bool _autoSaved = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_autoSaved) return;
+    _autoSaved = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoRecord());
+  }
+
+  Future<void> _autoRecord() async {
+    if (!mounted) return;
+    final AppProvider app = context.read<AppProvider>();
+    final BusinessProvider business = context.read<BusinessProvider>();
+    final LoanProvider loans = context.read<LoanProvider>();
+    final _NetWorthBreakdown breakdown = _computeBreakdown(
+      app,
+      business,
+      loans,
+    );
+    final DateTime now = DateTime.now();
+    final String monthKey = NetWorthSnapshot.monthKeyFor(now);
+    final bool hasCurrent = app.netWorthSnapshots.any(
+      (s) => s.monthKey == monthKey,
+    );
+    final DateTime lastDay = DateTime(now.year, now.month + 1, 0);
+    final bool isEndOfMonth = now.day == lastDay.day;
+    // Foto automática: guarda al entrar si falta el mes actual, y también
+    // actualiza el último día del mes para capturar el cierre mensual.
+    if (!hasCurrent || isEndOfMonth) {
+      await app.recordNetWorthSnapshot(breakdown.assets, date: now);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +103,8 @@ class NetWorthScreen extends StatelessWidget {
         centerTitle: true,
         title: Text(
           context.t('net_worth_title'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -101,8 +139,7 @@ class NetWorthScreen extends StatelessWidget {
                     color: AppColors.warning,
                     label: context.t('net_worth_inventory'),
                     hint: context.t('net_worth_inventory_hint'),
-                    value:
-                        '$symbol${breakdown.inventory.toFormattedString()}',
+                    value: '$symbol${breakdown.inventory.toFormattedString()}',
                   ),
                   const Divider(height: 1),
                   _BreakdownRow(
@@ -137,7 +174,7 @@ class NetWorthScreen extends StatelessWidget {
   }
 
   /// Convierte cada activo a la moneda principal antes de sumarlo.
-  _NetWorthBreakdown _computeBreakdown(
+  static _NetWorthBreakdown _computeBreakdown(
     AppProvider app,
     BusinessProvider business,
     LoanProvider loans,
@@ -222,9 +259,8 @@ class _HeroCard extends StatelessWidget {
           children: [
             Text(
               context.t('net_worth_current'),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.white.withValues(alpha: 0.82),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Colors.white.withValues(alpha: 0.82)),
             ),
             const SizedBox(height: AppSpacing.xs),
             FittedBox(

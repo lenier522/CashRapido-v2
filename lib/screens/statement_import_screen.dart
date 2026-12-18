@@ -36,6 +36,15 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
   final ImportService _service = const ImportService();
 
   String? _fileName;
+  String? _fileContent;
+  List<String> _csvHeaders = const <String>[];
+  Map<String, int?> _columnMap = <String, int?>{
+    'date': null,
+    'description': null,
+    'amount': null,
+    'currency': null,
+  };
+  bool _isCsv = false;
   ImportParseResult? _parsed;
   List<ImportedTransaction> _newItems = <ImportedTransaction>[];
   String? _accountId;
@@ -55,9 +64,8 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
         centerTitle: true,
         title: Text(
           context.t('import_statement_title'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -68,9 +76,8 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
         children: [
           Text(
             context.t('import_statement_subtitle'),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: _secondaryColor(context),
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: _secondaryColor(context)),
           ),
           const SizedBox(height: AppSpacing.lg),
           CashCard(
@@ -95,9 +102,8 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   context.t('import_ofx_csv_hint'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: _secondaryColor(context),
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: _secondaryColor(context)),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 CashButton(
@@ -163,9 +169,54 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
                             ),
                           )
                           .toList(),
-                      onChanged: (value) =>
-                          setState(() => _accountId = value),
+                      onChanged: (value) => setState(() => _accountId = value),
                     ),
+                    if (_isCsv && _csvHeaders.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          context.t('import_map_columns'),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          context.t('import_map_hint'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: _secondaryColor(context)),
+                        ),
+                        children: [
+                          _columnDropdown(
+                            context,
+                            label: context.t('import_col_date'),
+                            keyName: 'date',
+                            requiredField: true,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          _columnDropdown(
+                            context,
+                            label: context.t('import_col_description'),
+                            keyName: 'description',
+                            requiredField: true,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          _columnDropdown(
+                            context,
+                            label: context.t('import_col_amount'),
+                            keyName: 'amount',
+                            requiredField: true,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          _columnDropdown(
+                            context,
+                            label: context.t('import_col_currency'),
+                            keyName: 'currency',
+                            requiredField: false,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -192,9 +243,8 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
               Text(
                 context.t('import_no_accounts'),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: _secondaryColor(context),
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: _secondaryColor(context)),
               ),
             ],
           ],
@@ -216,16 +266,14 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
           Expanded(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: _secondaryColor(context),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: _secondaryColor(context)),
             ),
           ),
           Text(
             value,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -258,11 +306,60 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
         return;
       }
       final String content = _decode(bytes);
-      final ImportParseResult parsed = _service.parse(
-        content,
-        fileName: file.name,
-        defaultCurrency: provider.mainCurrency,
-      );
+      final String lower = file.name.toLowerCase();
+      final bool isCsv =
+          lower.endsWith('.csv') ||
+          !(lower.endsWith('.ofx') ||
+              lower.endsWith('.qfx') ||
+              content.trimLeft().toLowerCase().startsWith('<ofx') ||
+              content.toLowerCase().contains('<ofx>'));
+      List<String> headers = const <String>[];
+      Map<String, int?> columnMap = <String, int?>{
+        'date': null,
+        'description': null,
+        'amount': null,
+        'currency': null,
+      };
+      if (isCsv) {
+        headers = _service.csvHeaders(content);
+        final Map<String, int>? detected = _service.detectCsvMapping(content);
+        if (detected != null) {
+          columnMap = {
+            'date': detected['date'],
+            'description': detected['description'],
+            'amount': detected['amount'],
+            'currency': detected['currency'],
+          };
+        } else {
+          // Heurística por defecto para archivos sin encabezado.
+          columnMap = {
+            'date': 0,
+            'description': headers.length > 2 ? 1 : 1,
+            'amount': headers.length > 2 ? 2 : 1,
+            'currency': null,
+          };
+          if (headers.length >= 3) {
+            columnMap = {
+              'date': 0,
+              'description': 1,
+              'amount': 2,
+              'currency': null,
+            };
+          }
+        }
+      }
+
+      final ImportParseResult parsed = isCsv
+          ? _service.parseCsv(
+              content,
+              defaultCurrency: provider.mainCurrency,
+              columnMapping: isCsv ? _toIntMap(columnMap) : null,
+            )
+          : _service.parse(
+              content,
+              fileName: file.name,
+              defaultCurrency: provider.mainCurrency,
+            );
       final List<ImportedTransaction> unique = _service.filterDuplicates(
         parsed.transactions,
         provider.transactions,
@@ -270,11 +367,13 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       if (!mounted) return;
       setState(() {
         _fileName = file.name;
+        _fileContent = content;
+        _isCsv = isCsv;
+        _csvHeaders = headers;
+        _columnMap = columnMap;
         _parsed = parsed;
         _newItems = unique;
-        _accountId ??= provider.cards.isEmpty
-            ? null
-            : provider.cards.first.id;
+        _accountId ??= provider.cards.isEmpty ? null : provider.cards.first.id;
         if (parsed.transactions.isEmpty) {
           _error = context.t('import_empty');
         }
@@ -286,6 +385,41 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     }
   }
 
+  Map<String, int>? _toIntMap(Map<String, int?> map) {
+    if (map['date'] == null ||
+        map['description'] == null ||
+        map['amount'] == null) {
+      return null;
+    }
+    final Map<String, int> out = <String, int>{
+      'date': map['date']!,
+      'description': map['description']!,
+      'amount': map['amount']!,
+    };
+    if (map['currency'] != null) out['currency'] = map['currency']!;
+    return out;
+  }
+
+  void _reparseWithMapping() {
+    final String? content = _fileContent;
+    if (content == null || !_isCsv) return;
+    final AppProvider provider = context.read<AppProvider>();
+    final ImportParseResult parsed = _service.parseCsv(
+      content,
+      defaultCurrency: provider.mainCurrency,
+      columnMapping: _toIntMap(_columnMap),
+    );
+    final List<ImportedTransaction> unique = _service.filterDuplicates(
+      parsed.transactions,
+      provider.transactions,
+    );
+    setState(() {
+      _parsed = parsed;
+      _newItems = unique;
+      _error = parsed.transactions.isEmpty ? context.t('import_empty') : null;
+    });
+  }
+
   String _decode(Uint8List bytes) {
     try {
       return utf8.decode(bytes);
@@ -293,6 +427,41 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       // Algunos bancos exportan en Latin-1.
       return latin1.decode(bytes, allowInvalid: true);
     }
+  }
+
+  Widget _columnDropdown(
+    BuildContext context, {
+    required String label,
+    required String keyName,
+    required bool requiredField,
+  }) {
+    final int? value = _columnMap[keyName];
+    final List<DropdownMenuItem<int?>> items = <DropdownMenuItem<int?>>[
+      if (!requiredField)
+        DropdownMenuItem<int?>(
+          value: null,
+          child: Text(context.t('import_col_none')),
+        ),
+      ...List<DropdownMenuItem<int?>>.generate(_csvHeaders.length, (int i) {
+        final String name = _csvHeaders[i].trim().isEmpty
+            ? 'Columna ${i + 1}'
+            : _csvHeaders[i];
+        return DropdownMenuItem<int?>(
+          value: i,
+          child: Text('$i · $name', overflow: TextOverflow.ellipsis),
+        );
+      }),
+    ];
+    return DropdownButtonFormField<int?>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: items,
+      onChanged: (int? v) {
+        setState(() => _columnMap[keyName] = v);
+        _reparseWithMapping();
+      },
+    );
   }
 
   Future<void> _import() async {
@@ -311,10 +480,9 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       for (final ImportedTransaction item in _newItems) {
         final bool isExpense = item.isExpense;
         final List<Category> candidates = provider.categoriesFor(isExpense);
-        String categoryId = _service.suggestCategoryId(
-          item.description,
-          candidates,
-        ) ?? (candidates.isEmpty ? '' : candidates.first.id);
+        String categoryId =
+            _service.suggestCategoryId(item.description, candidates) ??
+            (candidates.isEmpty ? '' : candidates.first.id);
 
         final String? error = await provider.addTransaction(
           amount: item.amount,
@@ -381,10 +549,9 @@ class _PreviewList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Text(
-                context.t('import_more').replaceAll(
-                  '{count}',
-                  '${items.length - shown}',
-                ),
+                context
+                    .t('import_more')
+                    .replaceAll('{count}', '${items.length - shown}'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? AppColors.textSecondaryDark
@@ -434,10 +601,8 @@ class _PreviewRow extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Text(
           '$sign${item.absoluteAmount.toFormattedString()} ${item.currency}',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.w700, color: color),
         ),
       ],
     );
@@ -469,10 +634,7 @@ class _MessageBanner extends StatelessWidget {
           Icon(icon, color: color, size: 20),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            child: Text(message, style: Theme.of(context).textTheme.bodySmall),
           ),
         ],
       ),

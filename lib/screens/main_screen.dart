@@ -3,7 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/net_worth_snapshot.dart';
+import '../models/product.dart';
 import '../providers/app_provider.dart';
+import '../providers/business_provider.dart';
+import '../providers/loan_provider.dart';
 import '../services/localization_service.dart';
 import '../services/tour_service.dart';
 import '../services/feedback_service.dart';
@@ -69,7 +73,47 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkFirstSeen();
       FeedbackService.checkAndShowFeedback(context);
+      _autoRecordNetWorth();
     });
+  }
+
+  Future<void> _autoRecordNetWorth() async {
+    if (!mounted) return;
+    final AppProvider app = context.read<AppProvider>();
+    final BusinessProvider business = context.read<BusinessProvider>();
+    final LoanProvider loans = context.read<LoanProvider>();
+    final DateTime now = DateTime.now();
+    final String monthKey = NetWorthSnapshot.monthKeyFor(now);
+    final bool hasCurrent = app.netWorthSnapshots.any(
+      (s) => s.monthKey == monthKey,
+    );
+    final DateTime lastDay = DateTime(now.year, now.month + 1, 0);
+    final bool isEndOfMonth = now.day == lastDay.day;
+    if (hasCurrent && !isEndOfMonth) return;
+
+    final String main = app.mainCurrency;
+    double cash = app.getTotalBalanceInMainCurrency();
+    double inventory = 0;
+    for (final Product product in business.allProducts) {
+      final double stock = product.currentStock;
+      if (stock <= 0) continue;
+      inventory += app.convertCurrency(
+        stock * product.salePrice,
+        product.currency,
+        main,
+      );
+    }
+    double receivables = 0;
+    for (final loan in loans.loans) {
+      if (loan.status == 'written_off') continue;
+      if (loan.remainingAmount <= 0) continue;
+      receivables += app.convertCurrency(
+        loan.remainingAmount,
+        loan.currency,
+        main,
+      );
+    }
+    await app.recordNetWorthSnapshot(cash + inventory + receivables, date: now);
   }
 
   @override
@@ -251,7 +295,10 @@ class _MainNavigationBar extends StatelessWidget {
         ),
         const SizedBox.shrink(),
         if (showPrimaryAction)
-          _PrimaryActionButton(key: primaryActionKey, onPressed: onPrimaryAction),
+          _PrimaryActionButton(
+            key: primaryActionKey,
+            onPressed: onPrimaryAction,
+          ),
       ],
     );
   }
