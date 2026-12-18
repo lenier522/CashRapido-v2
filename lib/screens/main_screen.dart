@@ -82,7 +82,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final BusinessProvider business = context.read<BusinessProvider>();
     final LoanProvider loans = context.read<LoanProvider>();
 
-    // Espera carga real de los 3 proveedores (timeout para no bloquear).
+    // Espera carga real de los 3 proveedores. Si no cargan, no guarda.
     final DateTime deadline = DateTime.now().add(const Duration(seconds: 15));
     while (mounted && DateTime.now().isBefore(deadline)) {
       if (app.isInitialized && business.isInitialized && loans.isInitialized) {
@@ -91,6 +91,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     if (!mounted) return;
+    if (!app.isInitialized || !business.isInitialized || !loans.isInitialized) {
+      return;
+    }
 
     final String main = app.mainCurrency;
     final double cash = app.getTotalBalanceInMainCurrency();

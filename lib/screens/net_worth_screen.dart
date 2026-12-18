@@ -64,7 +64,7 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
     final AppProvider app = context.read<AppProvider>();
     final BusinessProvider business = context.read<BusinessProvider>();
     final LoanProvider loans = context.read<LoanProvider>();
-    // Espera a que los proveedores estén listos (evita foto parcial).
+    // Espera a que los proveedores estén listos. Si no cargan, no guarda.
     final DateTime deadline = DateTime.now().add(const Duration(seconds: 10));
     while (mounted && DateTime.now().isBefore(deadline)) {
       if (app.isInitialized && business.isInitialized && loans.isInitialized) {
@@ -73,6 +73,9 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     if (!mounted) return;
+    if (!app.isInitialized || !business.isInitialized || !loans.isInitialized) {
+      return;
+    }
     final _NetWorthBreakdown breakdown = _computeBreakdown(
       app,
       business,
@@ -223,16 +226,12 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
     AppProvider app,
     double value,
   ) async {
-    // Guardado manual: permite sobrescribir aunque difiera mucho.
-    final bool saved = await app.recordNetWorthSnapshot(
-      value,
-      guardDrop: false,
-    );
+    final bool saved = await app.recordNetWorthSnapshot(value);
     if (context.mounted) {
       if (saved) {
         CashSnack.success(context, context.t('net_worth_saved'));
       } else {
-        CashSnack.show(context, context.t('net_worth_saved'));
+        CashSnack.show(context, context.t('net_worth_already_current'));
       }
     }
   }

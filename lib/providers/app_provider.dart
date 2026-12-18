@@ -442,7 +442,6 @@ class AppProvider with ChangeNotifier {
     _trialExempt = prefs.getBool(TrialService.exemptKey) ?? false;
 
     _invalidateCaches();
-    _isInitialized = true;
     notifyListeners();
   }
 
@@ -1476,6 +1475,7 @@ class AppProvider with ChangeNotifier {
       } catch (_) {}
     } finally {
       _isLoading = false;
+      _isInitialized = true;
       notifyListeners();
 
       // Inicialización no bloqueante en segundo plano para arranque instantáneo
@@ -3186,11 +3186,7 @@ class AppProvider with ChangeNotifier {
   /// Si ya existe un registro para [date] (mismo mes) se actualiza en lugar de
   /// duplicarlo, de modo que el gráfico siempre muestra un punto por mes.
   /// Devuelve `true` si se guardó/actualizó la foto.
-  Future<bool> recordNetWorthSnapshot(
-    double value, {
-    DateTime? date,
-    bool guardDrop = true,
-  }) async {
+  Future<bool> recordNetWorthSnapshot(double value, {DateTime? date}) async {
     if (!value.isFinite) return false;
     final DateTime when = date ?? DateTime.now();
     final String monthKey = NetWorthSnapshot.monthKeyFor(when);
@@ -3201,13 +3197,6 @@ class AppProvider with ChangeNotifier {
       final NetWorthSnapshot existing = _netWorthSnapshots[index];
       // Evita escrituras/sync innecesarios en cada apertura.
       if ((existing.value - value).abs() < 0.01) return false;
-      // Salvaguarda: no pisar una foto buena con una lectura parcial
-      // (p. ej. proveedores aún cargando) que cae bruscamente.
-      final bool suspiciousDrop =
-          existing.value > 0 && value < existing.value * 0.5;
-      final DateTime lastDay = DateTime(when.year, when.month + 1, 0);
-      final bool isEndOfMonth = when.day == lastDay.day;
-      if (guardDrop && suspiciousDrop && !isEndOfMonth) return false;
     }
     final NetWorthSnapshot snapshot = NetWorthSnapshot(
       monthKey: monthKey,
