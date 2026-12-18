@@ -3416,6 +3416,9 @@ class _StatsScreenState extends State<StatsScreen> {
           controller: controller,
           label: context.t('monthly_budget'),
           hint: context.t('monthly_budget_hint'),
+          helperText: context
+              .t('monthly_budget_currency_note')
+              .replaceAll('{currency}', provider.mainCurrency),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           autofocus: true,
           prefix: const Icon(Icons.attach_money_rounded),

@@ -50,6 +50,7 @@ Implementado dentro de `lib/screens/stats_screen.dart`:
 - Barra de progreso con color dinámico mediante `_buildBudgetProgress` y `CashProgressBar`.
 - Edición rápida del presupuesto desde la misma pantalla con `_showEditBudgetDialog`.
 - Validación y avisos al registrar gastos que superan el 80% o el 100% del presupuesto en `lib/widgets/add_transaction_modal.dart`.
+- La barra y la gráfica convierten el presupuesto a la moneda filtrada en Estadísticas, y el diálogo de edición aclara que el presupuesto se guarda en la moneda principal.
 
 ### Trabajo restante
 - Ninguno funcional. La alerta persistente por notificación local está cubierta en el punto 8.

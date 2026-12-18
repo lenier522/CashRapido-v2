@@ -16,6 +16,7 @@
 - Metas de ahorro: avisos al llegar al 50%, 75% y 100%, y sugerencia de ahorro mensual con fecha estimada para cumplir la meta.
 - Patrimonio neto: la foto del mes se guarda automáticamente (y se actualiza el último día del mes).
 - Importación de estados de cuenta: opción para mapear manualmente las columnas del CSV antes de importar.
+- Estadísticas: la barra y la gráfica de presupuesto respetan la moneda filtrada; el diálogo de edición indica que el presupuesto se guarda en la moneda principal.
 
 ## [2.11.1] – 2026-12-13
 

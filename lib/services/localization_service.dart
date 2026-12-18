@@ -1311,6 +1311,7 @@ class AppLocalizations {
       'category_name_placeholder': 'Nombre Categoría',
       'monthly_budget': 'Presupuesto Mensual',
       'monthly_budget_hint': 'Ej. 100.00 (Opcional)',
+      'monthly_budget_currency_note': 'Presupuesto en {currency}',
       'budget_alert_80': 'Has superado el 80% del presupuesto de',
       'budget_alert_100': 'Has superado el 100% del presupuesto de',
       'notif_budget_section': 'Presupuesto',
@@ -3549,6 +3550,7 @@ class AppLocalizations {
       'category_name_placeholder': 'Category Name',
       'monthly_budget': 'Monthly Budget',
       'monthly_budget_hint': 'E.g. 100.00 (Optional)',
+      'monthly_budget_currency_note': 'Budget in {currency}',
       'budget_alert_80': 'You have exceeded 80% of the budget for',
       'budget_alert_100': 'You have exceeded 100% of the budget for',
       'notif_budget_section': 'Budget',
@@ -5672,6 +5674,7 @@ class AppLocalizations {
       // Budget Alerts
       'monthly_budget': 'Budget Mensuel',
       'monthly_budget_hint': 'Ex. 100.00 (Optionnel)',
+      'monthly_budget_currency_note': 'Budget en {currency}',
       'budget_alert_80': 'Vous avez dépassé 80% du budget de',
       'budget_alert_100': 'Vous avez dépassé 100% du budget de',
       'notif_budget_section': 'Budget',
