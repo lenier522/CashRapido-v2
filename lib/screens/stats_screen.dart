@@ -311,13 +311,7 @@ class _StatsScreenState extends State<StatsScreen> {
       if (totals.isEmpty)
         _buildEmptyState(context, provider, hiddenCurrencies)
       else ...[
-        _buildMonthlySummary(
-          context,
-          provider,
-          totals,
-          previousTotals,
-          period,
-        ),
+        _buildMonthlySummary(context, provider, totals, previousTotals, period),
         const SizedBox(height: AppSpacing.xxl),
         // Gráfica principal: una sola, con el tipo elegido en la propia
         // pantalla (circular, barras o línea) y los importes siempre a la vista.
@@ -626,9 +620,8 @@ class _StatsScreenState extends State<StatsScreen> {
                 _dateLabel(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -659,9 +652,8 @@ class _StatsScreenState extends State<StatsScreen> {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -845,9 +837,8 @@ class _StatsScreenState extends State<StatsScreen> {
             children: <Widget>[
               Text(
                 context.t('stats_account_filter'),
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(ctx).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: AppSpacing.md),
               _buildFilterOption(
@@ -1073,9 +1064,8 @@ class _StatsScreenState extends State<StatsScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             context.t('stats_savings_rate_hint'),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: StatsShared.secondaryText(context),
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: StatsShared.secondaryText(context)),
           ),
         ],
       ),
@@ -1089,9 +1079,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final String start = format.format(period.start);
     final String end = format.format(period.end);
     final String range = start == end ? start : '$start – $end';
-    return '$range · ${_tpl(context, 'stats_movements', <String, String>{
-      '{n}': '$count',
-    })}';
+    return '$range · ${_tpl(context, 'stats_movements', <String, String>{'{n}': '$count'})}';
   }
 
   /// Variación entre dos importes. Sin base de comparación no se inventa nada.
@@ -1327,9 +1315,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: animate ? 0 : 1, end: 1),
-      duration: animate
-          ? const Duration(milliseconds: 850)
-          : Duration.zero,
+      duration: animate ? const Duration(milliseconds: 850) : Duration.zero,
       curve: Curves.easeOutCubic,
       builder: (BuildContext context, double progress, Widget? child) {
         switch (chartType) {
@@ -1406,6 +1392,13 @@ class _StatsScreenState extends State<StatsScreen> {
 
     // Primero las categorías con más gasto del período; el empate se resuelve
     // por nombre para que el orden no baile entre reconstrucciones.
+    final String targetCurrency = _currencyCode ?? provider.mainCurrency;
+    double budgetInTarget(Category c) => provider.convertCurrency(
+      c.monthlyBudget ?? 0,
+      provider.mainCurrency,
+      targetCurrency,
+    );
+
     final List<Category> sorted = budgeted.toList()
       ..sort((Category a, Category b) {
         final double spentA = expenseSummary.byCategory[a.id] ?? 0;
@@ -1417,7 +1410,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     final double peak = visible.fold<double>(0, (double max, Category c) {
       final double spent = expenseSummary.byCategory[c.id] ?? 0;
-      final double budget = c.monthlyBudget ?? 0;
+      final double budget = budgetInTarget(c);
       final double top = spent > budget ? spent : budget;
       return top > max ? top : max;
     });
@@ -1523,9 +1516,13 @@ class _StatsScreenState extends State<StatsScreen> {
                               // solaparían en un eje de seis columnas.
                               final Category category = visible[index];
                               return Padding(
-                                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.xs,
+                                ),
                                 child: Icon(
-                                  IconConstants.getCategoryIcon(category.iconCode),
+                                  IconConstants.getCategoryIcon(
+                                    category.iconCode,
+                                  ),
                                   size: 16,
                                   color: Color(category.colorValue),
                                 ),
@@ -1538,7 +1535,9 @@ class _StatsScreenState extends State<StatsScreen> {
                         touchTooltipData: BarTouchTooltipData(
                           getTooltipColor: (_) =>
                               CashChartCard.tooltipColor(context),
-                          tooltipBorderRadius: BorderRadius.circular(AppRadius.sm),
+                          tooltipBorderRadius: BorderRadius.circular(
+                            AppRadius.sm,
+                          ),
                           getTooltipItem:
                               (
                                 BarChartGroupData group,
@@ -1549,12 +1548,14 @@ class _StatsScreenState extends State<StatsScreen> {
                                 final Category category = visible[group.x];
                                 final double spent =
                                     expenseSummary.byCategory[category.id] ?? 0;
-                                final double budget = category.monthlyBudget ?? 0;
+                                final double budget = budgetInTarget(category);
                                 final double difference = budget - spent;
                                 return BarTooltipItem(
                                   category.name,
                                   TextStyle(
-                                    color: CashChartCard.tooltipTextColor(context),
+                                    color: CashChartCard.tooltipTextColor(
+                                      context,
+                                    ),
                                     fontWeight: FontWeight.w700,
                                   ),
                                   children: <TextSpan>[
@@ -1586,9 +1587,11 @@ class _StatsScreenState extends State<StatsScreen> {
                             barRods: <BarChartRodData>[
                               // Presupuesto: barra tenue, es la referencia.
                               BarChartRodData(
-                                toY: (visible[i].monthlyBudget ?? 0) * progress,
+                                toY: budgetInTarget(visible[i]) * progress,
                                 width: 12,
-                                color: AppColors.primary.withValues(alpha: 0.32),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.32,
+                                ),
                                 borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(AppRadius.xs),
                                 ),
@@ -1597,7 +1600,8 @@ class _StatsScreenState extends State<StatsScreen> {
                               // categoría; si supera la tenue, se ve de inmediato.
                               BarChartRodData(
                                 toY:
-                                    (expenseSummary.byCategory[visible[i].id] ?? 0) *
+                                    (expenseSummary.byCategory[visible[i].id] ??
+                                        0) *
                                     progress,
                                 width: 12,
                                 color: Color(visible[i].colorValue),
@@ -1659,10 +1663,12 @@ class _StatsScreenState extends State<StatsScreen> {
     final List<MapEntry<String, double>> visible = sorted
         .take(_maxChartSections)
         .toList();
-    final double grouped = sorted.skip(_maxChartSections).fold<double>(
-      0,
-      (double sum, MapEntry<String, double> e) => sum + e.value,
-    );
+    final double grouped = sorted
+        .skip(_maxChartSections)
+        .fold<double>(
+          0,
+          (double sum, MapEntry<String, double> e) => sum + e.value,
+        );
     final double total = _showIncome ? summary.income : summary.expense;
 
     // El radio del sector y el barrido inicial dependen del avance de entrada.
@@ -2129,18 +2135,20 @@ class _StatsScreenState extends State<StatsScreen> {
         show: true,
         // Punto visible sólo donde hay importe; en los cubos a cero, nada.
         getDotPainter:
-            (FlSpot spot, double percent, LineChartBarData barData, int index) =>
-                FlDotCirclePainter(
-                  radius: values[index] > 0 ? 3 * progress : 0,
-                  color: lineColor,
-                  strokeWidth: 0,
-                ),
+            (
+              FlSpot spot,
+              double percent,
+              LineChartBarData barData,
+              int index,
+            ) => FlDotCirclePainter(
+              radius: values[index] > 0 ? 3 * progress : 0,
+              color: lineColor,
+              strokeWidth: 0,
+            ),
       ),
       belowBarData: BarAreaData(
         show: true,
-        color: lineColor.withValues(
-          alpha: (isDark ? 0.22 : 0.12) * progress,
-        ),
+        color: lineColor.withValues(alpha: (isDark ? 0.22 : 0.12) * progress),
       ),
     );
 
@@ -2303,9 +2311,10 @@ class _StatsScreenState extends State<StatsScreen> {
         return (date.month - 1).clamp(0, bucketCount - 1);
       case TimeRange.custom:
         if (period.days <= 31) {
-          return _day(
-            date,
-          ).difference(period.start).inDays.clamp(0, bucketCount - 1);
+          return _day(date)
+              .difference(period.start)
+              .inDays
+              .clamp(0, bucketCount - 1);
         }
         return ((date.year - period.start.year) * 12 +
                 date.month -
@@ -2543,8 +2552,13 @@ class _StatsScreenState extends State<StatsScreen> {
     Category category,
     double spent,
   ) {
-    final double budget = category.monthlyBudget!;
-    final double progress = spent / budget;
+    final double budget = provider.convertCurrency(
+      category.monthlyBudget!,
+      provider.mainCurrency,
+      _currencyCode ?? provider.mainCurrency,
+    );
+    final double safeBudget = budget <= 0 ? 1 : budget;
+    final double progress = spent / safeBudget;
 
     final Color color = progress >= 1
         ? AppColors.expense
@@ -2798,14 +2812,12 @@ class _StatsScreenState extends State<StatsScreen> {
   _Period _previousPeriod() {
     switch (_timeRange) {
       case TimeRange.day:
-        final DateTime day = _day(
-          _selectedDate,
-        ).subtract(const Duration(days: 1));
+        final DateTime day = _day(_selectedDate)
+            .subtract(const Duration(days: 1));
         return _Period(day, day);
       case TimeRange.week:
-        final DateTime start = _startOfWeek(
-          _selectedDate,
-        ).subtract(const Duration(days: 7));
+        final DateTime start = _startOfWeek(_selectedDate)
+            .subtract(const Duration(days: 7));
         return _Period(start, start.add(const Duration(days: 6)));
       case TimeRange.month:
         final DateTime start = DateTime(
@@ -3234,10 +3246,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final DateTime month = StatsAggregator.firstDayOfMonth(today);
     final String targetCurrency = _currencyCode ?? provider.mainCurrency;
     final StatsTotals accumulated = StatsAggregator.totals(
-      _filter(
-        provider,
-        _Period(month, StatsAggregator.lastDayOfMonth(today)),
-      ),
+      _filter(provider, _Period(month, StatsAggregator.lastDayOfMonth(today))),
       amountOf: (InternalTransaction t) =>
           provider.convertCurrency(t.amount, t.currency, targetCurrency),
     );
@@ -3287,10 +3296,7 @@ class _StatsScreenState extends State<StatsScreen> {
       )
       ..add(
         '${context.t('stats_share_method')}: '
-        '${_tpl(context, 'stats_projection_method', <String, String>{
-          '{elapsed}': '${projection.elapsedDays}',
-          '{total}': '${projection.totalDays}',
-        })}',
+        '${_tpl(context, 'stats_projection_method', <String, String>{'{elapsed}': '${projection.elapsedDays}', '{total}': '${projection.totalDays}'})}',
       )
       ..add(context.t('stats_projection_disclaimer'));
 
