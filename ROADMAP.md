@@ -28,14 +28,14 @@ Mejoras y nuevas funcionalidades propuestas para futuras versiones.
 Implementado con un modelo Hive propio y una pantalla dedicada:
 
 - `lib/models/saving_goal.dart` — `SavingGoal` (typeId 23) con `name`, `targetAmount`, `currentAmount`, `currency`, `deadline`, `createdAt` y `colorValue`; el progreso (`progress`, `progressPercent`, `remaining`, `isCompleted`) se deriva de los importes para no guardar estado duplicado.
-- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición y diálogo para aportar o retirar dinero. Por decisión de producto no existe acción de eliminar. Muestra sugerencia de ahorro mensual y fecha estimada de cumplimiento.
-- `lib/models/saving_goal.dart` — calcula `suggestedMonthlySaving()` y `estimatedCompletionDate()` (por fecha límite o por ritmo de aportes).
+- `lib/screens/savings_goals_screen.dart` — lista de metas con `CashCard` y `CashProgressBar`, creación/edición y diálogo para aportar o retirar dinero. Por decisión de producto no existe acción de eliminar. Muestra sugerencia de ahorro mensual y, cuando hay historial suficiente sin fecha límite, fecha estimada.
+- `lib/models/saving_goal.dart` — calcula `suggestedMonthlySaving()` y `estimatedCompletionDate()` (por fecha límite divide el restante entre meses restantes; sin fecha límite estima solo tras >=30 días de aportes para evitar predicciones absurdas).
 - Creación, edición y aportes en `AppProvider`: `addSavingGoal`, `updateSavingGoal` y `contributeToSavingGoal` (recorta los retiros para no bajar de cero), persistidos en la caja Hive `saving_goals`. Las metas no se pueden borrar.
-- Notificaciones locales al cruzar 50 %, 75 % y 100 % (`NotificationService.showSavingsGoalMilestone`) con deduplicación por meta/nivel en `AppProvider`.
+- Notificaciones locales al cruzar 50 %, 75 % y 100 % (`NotificationService.showSavingsGoalMilestone`) con deduplicación por meta/nivel en `AppProvider`; también se evalúa al editar una meta.
 - Acceso desde Perfil → Funciones principales, con textos en español, inglés y francés.
 
 ### Trabajo restante
-- Ninguno.
+- La sugerencia "sin fecha límite" se basa en el ritmo real de aportes de la meta (no en promedio de gastos del usuario).
 
 ---
 

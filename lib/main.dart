@@ -45,6 +45,7 @@ import 'services/receipt_storage_service.dart';
 import 'services/supabase_service.dart';
 import 'services/trial_service.dart';
 import 'screens/all_transactions_screen.dart';
+import 'screens/savings_goals_screen.dart';
 
 import 'providers/business_provider.dart';
 import 'providers/loan_provider.dart';
@@ -288,7 +289,12 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     // Abre el historial filtrado cuando el usuario toca "Ver gastos" en una
     // alerta de presupuesto. Si aún no está autenticado, la categoría queda
     // pendiente y se abre al desbloquear la app.
-    NotificationService.budgetAlertTap.addListener(_maybeOpenPendingBudgetAlert);
+    NotificationService.budgetAlertTap.addListener(
+      _maybeOpenPendingBudgetAlert,
+    );
+    NotificationService.savingsGoalTap.addListener(
+      _maybeOpenPendingSavingsGoal,
+    );
     // Copia en la nube: escucha los cambios de los tres proveedores para
     // guardar el paquete del usuario unos segundos después de cada edición.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -770,9 +776,10 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
       );
     }
 
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _maybeOpenPendingBudgetAlert(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeOpenPendingBudgetAlert();
+      _maybeOpenPendingSavingsGoal();
+    });
     return widget.seenOnboarding
         ? const MainScreen()
         : const OnboardingScreen();
@@ -796,12 +803,27 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     );
   }
 
+  void _maybeOpenPendingSavingsGoal() {
+    final String? goalId = NotificationService.savingsGoalTap.value;
+    if (goalId == null) return;
+    if (!_isAuthenticated || !widget.seenOnboarding) return;
+    final NavigatorState? navigator = appNavigatorKey.currentState;
+    if (navigator == null) return;
+    NotificationService.savingsGoalTap.value = null;
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const SavingsGoalsScreen()),
+    );
+  }
+
   @override
   void dispose() {
     _trialTimer?.cancel();
     _authSubscription?.cancel();
     NotificationService.budgetAlertTap.removeListener(
       _maybeOpenPendingBudgetAlert,
+    );
+    NotificationService.savingsGoalTap.removeListener(
+      _maybeOpenPendingSavingsGoal,
     );
     WidgetsBinding.instance.removeObserver(this);
     _pinController.dispose();

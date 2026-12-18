@@ -2644,9 +2644,8 @@ class AppProvider with ChangeNotifier {
     SavingGoal after,
   ) async {
     if (!_notificationsEnabled) return;
-    final int previousLevel = before.milestoneLevel;
     final int level = after.milestoneLevel;
-    if (level <= previousLevel || level == 0) return;
+    if (level == 0) return;
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final Map<String, dynamic> state = _decodeBudgetAlertStateFromKey(
@@ -3136,9 +3135,11 @@ class AppProvider with ChangeNotifier {
   Future<void> updateSavingGoal(SavingGoal goal) async {
     final int index = _savingGoals.indexWhere((g) => g.id == goal.id);
     if (index == -1) return;
+    final SavingGoal before = _savingGoals[index];
     await _savingGoalBox.putAt(index, goal);
     _savingGoals[index] = goal;
     notifyListeners();
+    await _maybeNotifySavingsGoalMilestone(before, goal);
   }
 
   /// Añade (o retira, con [amount] negativo) dinero de una meta.

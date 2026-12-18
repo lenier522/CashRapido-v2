@@ -210,11 +210,24 @@ class _GoalCard extends StatelessWidget {
               final DateTime now = DateTime.now();
               final double? monthly = goal.suggestedMonthlySaving(now);
               final DateTime? estimated = goal.estimatedCompletionDate(now);
-              if (monthly == null || estimated == null) {
+              if (monthly == null) {
                 return const SizedBox.shrink();
               }
-              final DateFormat df = DateFormat('dd/MM/yyyy');
               final String amount = '$symbol${monthly.toFormattedString()}';
+              final String text;
+              if (estimated != null) {
+                final DateFormat df = DateFormat('dd/MM/yyyy');
+                text = context
+                    .t('savings_goal_suggestion_row')
+                    .replaceAll('{amount}', amount)
+                    .replaceAll('{date}', df.format(estimated));
+              } else if (goal.deadline != null) {
+                // Con fecha límite mostramos solo la sugerencia mensual.
+                text =
+                    '${context.t('savings_goal_monthly_suggestion')}: $amount';
+              } else {
+                return const SizedBox.shrink();
+              }
               return Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: Row(
@@ -228,10 +241,7 @@ class _GoalCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        context
-                            .t('savings_goal_suggestion_row')
-                            .replaceAll('{amount}', amount)
-                            .replaceAll('{date}', df.format(estimated)),
+                        text,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: secondary,
                         ),

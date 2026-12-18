@@ -27,6 +27,11 @@ class NotificationService {
     null,
   );
 
+  /// Meta pendiente de abrir cuando el usuario toca un aviso de meta de ahorro.
+  static final ValueNotifier<String?> savingsGoalTap = ValueNotifier<String?>(
+    null,
+  );
+
   Future<void> initialize() async {
     if (_initialized) return;
 
@@ -67,6 +72,8 @@ class NotificationService {
     debugPrint('Notification tapped: $payload');
     if (payload != null && payload.startsWith('budget:')) {
       budgetAlertTap.value = payload.substring('budget:'.length);
+    } else if (payload != null && payload.startsWith('savings_goal:')) {
+      savingsGoalTap.value = payload.substring('savings_goal:'.length);
     }
   }
 

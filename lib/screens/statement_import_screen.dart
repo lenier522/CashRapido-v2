@@ -386,17 +386,23 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
   }
 
   Map<String, int>? _toIntMap(Map<String, int?> map) {
-    if (map['date'] == null ||
-        map['description'] == null ||
-        map['amount'] == null) {
+    final int? date = map['date'];
+    final int? description = map['description'];
+    final int? amount = map['amount'];
+    final int? currency = map['currency'];
+    if (date == null || description == null || amount == null) {
       return null;
     }
+    // Evita asignar la misma columna a varios campos.
+    final Set<int> used = <int>{date, description, amount};
+    if (used.length != 3) return null;
+    if (currency != null && used.contains(currency)) return null;
     final Map<String, int> out = <String, int>{
-      'date': map['date']!,
-      'description': map['description']!,
-      'amount': map['amount']!,
+      'date': date,
+      'description': description,
+      'amount': amount,
     };
-    if (map['currency'] != null) out['currency'] = map['currency']!;
+    if (currency != null) out['currency'] = currency;
     return out;
   }
 
@@ -453,6 +459,9 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       }),
     ];
     return DropdownButtonFormField<int?>(
+      key: ValueKey<String>(
+        '$keyName-${_fileName ?? ''}-${_csvHeaders.length}',
+      ),
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),

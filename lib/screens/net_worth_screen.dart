@@ -61,6 +61,8 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
 
   Future<void> _autoRecord() async {
     if (!mounted) return;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
     final AppProvider app = context.read<AppProvider>();
     final BusinessProvider business = context.read<BusinessProvider>();
     final LoanProvider loans = context.read<LoanProvider>();
@@ -69,18 +71,8 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
       business,
       loans,
     );
-    final DateTime now = DateTime.now();
-    final String monthKey = NetWorthSnapshot.monthKeyFor(now);
-    final bool hasCurrent = app.netWorthSnapshots.any(
-      (s) => s.monthKey == monthKey,
-    );
-    final DateTime lastDay = DateTime(now.year, now.month + 1, 0);
-    final bool isEndOfMonth = now.day == lastDay.day;
-    // Foto automática: guarda al entrar si falta el mes actual, y también
-    // actualiza el último día del mes para capturar el cierre mensual.
-    if (!hasCurrent || isEndOfMonth) {
-      await app.recordNetWorthSnapshot(breakdown.assets, date: now);
-    }
+    // Actualiza siempre el mes actual para corregir fotos incompletas.
+    await app.recordNetWorthSnapshot(breakdown.assets, date: DateTime.now());
   }
 
   @override

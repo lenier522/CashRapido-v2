@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/net_worth_snapshot.dart';
 import '../models/product.dart';
 import '../providers/app_provider.dart';
 import '../providers/business_provider.dart';
@@ -79,20 +78,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   Future<void> _autoRecordNetWorth() async {
     if (!mounted) return;
+    // Espera a que los providers terminen su carga inicial para no guardar
+    // una foto parcial (p. ej. solo efectivo sin inventario/préstamos).
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
     final AppProvider app = context.read<AppProvider>();
     final BusinessProvider business = context.read<BusinessProvider>();
     final LoanProvider loans = context.read<LoanProvider>();
-    final DateTime now = DateTime.now();
-    final String monthKey = NetWorthSnapshot.monthKeyFor(now);
-    final bool hasCurrent = app.netWorthSnapshots.any(
-      (s) => s.monthKey == monthKey,
-    );
-    final DateTime lastDay = DateTime(now.year, now.month + 1, 0);
-    final bool isEndOfMonth = now.day == lastDay.day;
-    if (hasCurrent && !isEndOfMonth) return;
 
     final String main = app.mainCurrency;
-    double cash = app.getTotalBalanceInMainCurrency();
+    final double cash = app.getTotalBalanceInMainCurrency();
     double inventory = 0;
     for (final Product product in business.allProducts) {
       final double stock = product.currentStock;
@@ -113,7 +108,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         main,
       );
     }
-    await app.recordNetWorthSnapshot(cash + inventory + receivables, date: now);
+    // Actualiza siempre el mes actual para que la foto se corrija si una
+    // carga previa fue incompleta.
+    await app.recordNetWorthSnapshot(
+      cash + inventory + receivables,
+      date: DateTime.now(),
+    );
   }
 
   @override
