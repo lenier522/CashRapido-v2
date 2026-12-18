@@ -78,13 +78,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   Future<void> _autoRecordNetWorth() async {
     if (!mounted) return;
-    // Espera a que los providers terminen su carga inicial para no guardar
-    // una foto parcial (p. ej. solo efectivo sin inventario/préstamos).
-    await Future<void>.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
     final AppProvider app = context.read<AppProvider>();
     final BusinessProvider business = context.read<BusinessProvider>();
     final LoanProvider loans = context.read<LoanProvider>();
+
+    // Espera carga real de los 3 proveedores (timeout para no bloquear).
+    final DateTime deadline = DateTime.now().add(const Duration(seconds: 15));
+    while (mounted && DateTime.now().isBefore(deadline)) {
+      if (app.isInitialized && business.isInitialized && loans.isInitialized) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    if (!mounted) return;
 
     final String main = app.mainCurrency;
     final double cash = app.getTotalBalanceInMainCurrency();
@@ -108,8 +114,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         main,
       );
     }
-    // Actualiza siempre el mes actual para que la foto se corrija si una
-    // carga previa fue incompleta.
+    // Guarda solo si cambia (evita sync en cada apertura) y con salvaguarda
+    // ante caídas bruscas por lectura parcial.
     await app.recordNetWorthSnapshot(
       cash + inventory + receivables,
       date: DateTime.now(),

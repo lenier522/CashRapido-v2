@@ -61,17 +61,24 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
 
   Future<void> _autoRecord() async {
     if (!mounted) return;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    if (!mounted) return;
     final AppProvider app = context.read<AppProvider>();
     final BusinessProvider business = context.read<BusinessProvider>();
     final LoanProvider loans = context.read<LoanProvider>();
+    // Espera a que los proveedores estén listos (evita foto parcial).
+    final DateTime deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (mounted && DateTime.now().isBefore(deadline)) {
+      if (app.isInitialized && business.isInitialized && loans.isInitialized) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    if (!mounted) return;
     final _NetWorthBreakdown breakdown = _computeBreakdown(
       app,
       business,
       loans,
     );
-    // Actualiza siempre el mes actual para corregir fotos incompletas.
+    // Guarda solo si el valor cambió; la salvaguarda vive en el provider.
     await app.recordNetWorthSnapshot(breakdown.assets, date: DateTime.now());
   }
 
@@ -216,9 +223,17 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
     AppProvider app,
     double value,
   ) async {
-    await app.recordNetWorthSnapshot(value);
+    // Guardado manual: permite sobrescribir aunque difiera mucho.
+    final bool saved = await app.recordNetWorthSnapshot(
+      value,
+      guardDrop: false,
+    );
     if (context.mounted) {
-      CashSnack.success(context, context.t('net_worth_saved'));
+      if (saved) {
+        CashSnack.success(context, context.t('net_worth_saved'));
+      } else {
+        CashSnack.show(context, context.t('net_worth_saved'));
+      }
     }
   }
 }

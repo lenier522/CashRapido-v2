@@ -51,11 +51,13 @@ class BusinessProvider with ChangeNotifier {
   List<CurrencyConversion> _currencyConversions = <CurrencyConversion>[];
 
   bool _isLoading = true;
+  bool _isInitialized = false;
 
   final Uuid _uuid = const Uuid();
 
   // Getters
   bool get isLoading => _isLoading;
+  bool get isInitialized => _isInitialized;
   List<Business> get businesses => _businesses;
   String get mainCurrency => _mainCurrency;
   Business? get activeBusiness {
@@ -171,6 +173,7 @@ class BusinessProvider with ChangeNotifier {
 
     _fetchData();
     _isLoading = false;
+    _isInitialized = true;
     notifyListeners();
   }
 

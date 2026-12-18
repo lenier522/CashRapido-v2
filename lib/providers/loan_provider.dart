@@ -25,10 +25,12 @@ class LoanProvider with ChangeNotifier {
   List<Borrower> _borrowers = [];
   List<LoanActivity> _activities = [];
   bool _isLoading = true;
+  bool _isInitialized = false;
   final Uuid _uuid = const Uuid();
 
   // Getters
   bool get isLoading => _isLoading;
+  bool get isInitialized => _isInitialized;
   List<Loan> get loans => _loans;
   List<LoanPayment> get payments => _payments;
   List<Borrower> get borrowers => _borrowers;
@@ -78,6 +80,7 @@ class LoanProvider with ChangeNotifier {
     }
 
     _isLoading = false;
+    _isInitialized = true;
     notifyListeners();
   }
 

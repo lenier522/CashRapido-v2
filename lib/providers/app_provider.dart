@@ -442,6 +442,7 @@ class AppProvider with ChangeNotifier {
     _trialExempt = prefs.getBool(TrialService.exemptKey) ?? false;
 
     _invalidateCaches();
+    _isInitialized = true;
     notifyListeners();
   }
 
@@ -1800,6 +1801,9 @@ class AppProvider with ChangeNotifier {
     _incomeCache.clear();
   }
 
+  bool _isInitialized = false;
+  bool get isInitialized => _isInitialized;
+
   // --- Transactions ---
 
   bool validateCardForTransaction(String cardId, {String? pin}) {
@@ -2646,6 +2650,9 @@ class AppProvider with ChangeNotifier {
     if (!_notificationsEnabled) return;
     final int level = after.milestoneLevel;
     if (level == 0) return;
+    // Solo notifica cuando el cambio cruza un nuevo hito respecto al estado
+    // previo (evita avisos retroactivos al editar una meta ya avanzada).
+    if (level <= before.milestoneLevel) return;
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final Map<String, dynamic> state = _decodeBudgetAlertStateFromKey(
@@ -3178,13 +3185,30 @@ class AppProvider with ChangeNotifier {
   ///
   /// Si ya existe un registro para [date] (mismo mes) se actualiza en lugar de
   /// duplicarlo, de modo que el gráfico siempre muestra un punto por mes.
-  Future<void> recordNetWorthSnapshot(double value, {DateTime? date}) async {
-    if (!value.isFinite) return;
+  /// Devuelve `true` si se guardó/actualizó la foto.
+  Future<bool> recordNetWorthSnapshot(
+    double value, {
+    DateTime? date,
+    bool guardDrop = true,
+  }) async {
+    if (!value.isFinite) return false;
     final DateTime when = date ?? DateTime.now();
     final String monthKey = NetWorthSnapshot.monthKeyFor(when);
     final int index = _netWorthSnapshots.indexWhere(
       (s) => s.monthKey == monthKey,
     );
+    if (index != -1) {
+      final NetWorthSnapshot existing = _netWorthSnapshots[index];
+      // Evita escrituras/sync innecesarios en cada apertura.
+      if ((existing.value - value).abs() < 0.01) return false;
+      // Salvaguarda: no pisar una foto buena con una lectura parcial
+      // (p. ej. proveedores aún cargando) que cae bruscamente.
+      final bool suspiciousDrop =
+          existing.value > 0 && value < existing.value * 0.5;
+      final DateTime lastDay = DateTime(when.year, when.month + 1, 0);
+      final bool isEndOfMonth = when.day == lastDay.day;
+      if (guardDrop && suspiciousDrop && !isEndOfMonth) return false;
+    }
     final NetWorthSnapshot snapshot = NetWorthSnapshot(
       monthKey: monthKey,
       value: value,
@@ -3205,6 +3229,7 @@ class AppProvider with ChangeNotifier {
       _netWorthSnapshots = _netWorthSnapshots.sublist(removeCount);
     }
     notifyListeners();
+    return true;
   }
 
   // --- Biometrics ---
