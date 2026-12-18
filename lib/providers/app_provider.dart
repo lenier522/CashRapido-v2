@@ -1466,6 +1466,7 @@ class AppProvider with ChangeNotifier {
 
       _fetchData();
       _processRecurringTransactions();
+      _isInitialized = true;
     } catch (e, stacktrace) {
       print(
         'Critical error during AppProvider initialization: $e\n$stacktrace',
@@ -1473,9 +1474,9 @@ class AppProvider with ChangeNotifier {
       try {
         _fetchData();
       } catch (_) {}
+      // No se marca isInitialized: evita fotos/acciones sobre datos parciales.
     } finally {
       _isLoading = false;
-      _isInitialized = true;
       notifyListeners();
 
       // Inicialización no bloqueante en segundo plano para arranque instantáneo
