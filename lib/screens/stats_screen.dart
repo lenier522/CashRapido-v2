@@ -274,23 +274,33 @@ class _StatsScreenState extends State<StatsScreen> {
 
     // Resumen de ambas caras del período: lo necesitan el balance del mes y la
     // tasa de ahorro, que no dependen del lado que estén mirando las gráficas.
-    final StatsTotals totals = StatsAggregator.totals(transactions);
+    final String targetCurrency = _currencyCode ?? provider.mainCurrency;
+    double convertAmount(InternalTransaction t) =>
+        provider.convertCurrency(t.amount, t.currency, targetCurrency);
+    final StatsTotals totals = StatsAggregator.totals(
+      transactions,
+      amountOf: convertAmount,
+    );
     final StatsTotals previousTotals = StatsAggregator.totals(
       _filter(provider, _previousPeriod()),
+      amountOf: convertAmount,
     );
 
     // Resumen de una sola cara: alimenta las gráficas y el desglose.
     final _StatsSummary summary = _summarize(
       transactions,
       showIncome: _showIncome,
+      provider: provider,
     );
     final _StatsSummary previous = _summarize(
       _filter(provider, _previousPeriod()),
       showIncome: _showIncome,
+      provider: provider,
     );
     final _StatsSummary expenses = _summarize(
       transactions,
       showIncome: false,
+      provider: provider,
     );
 
     return <Widget>[
@@ -2911,10 +2921,14 @@ class _StatsScreenState extends State<StatsScreen> {
   _StatsSummary _summarize(
     List<InternalTransaction> transactions, {
     required bool showIncome,
+    required AppProvider provider,
   }) {
+    final String targetCurrency = _currencyCode ?? provider.mainCurrency;
     final StatsTotals totals = StatsAggregator.totals(
       transactions,
       side: showIncome ? StatsSide.income : StatsSide.expense,
+      amountOf: (InternalTransaction t) =>
+          provider.convertCurrency(t.amount, t.currency, targetCurrency),
     );
 
     return _StatsSummary(
@@ -3194,8 +3208,11 @@ class _StatsScreenState extends State<StatsScreen> {
 
   String _shareAnalytics(BuildContext context, AppProvider provider) {
     final _Period period = _currentPeriod();
+    final String targetCurrency = _currencyCode ?? provider.mainCurrency;
     final StatsTotals totals = StatsAggregator.totals(
       _filter(provider, period),
+      amountOf: (InternalTransaction t) =>
+          provider.convertCurrency(t.amount, t.currency, targetCurrency),
     );
     final double? rate = totals.savingsRate;
 
@@ -3215,11 +3232,14 @@ class _StatsScreenState extends State<StatsScreen> {
   String _shareProjection(BuildContext context, AppProvider provider) {
     final DateTime today = DateTime.now();
     final DateTime month = StatsAggregator.firstDayOfMonth(today);
+    final String targetCurrency = _currencyCode ?? provider.mainCurrency;
     final StatsTotals accumulated = StatsAggregator.totals(
       _filter(
         provider,
         _Period(month, StatsAggregator.lastDayOfMonth(today)),
       ),
+      amountOf: (InternalTransaction t) =>
+          provider.convertCurrency(t.amount, t.currency, targetCurrency),
     );
     final MonthlyProjection projection = StatsAggregator.projection(
       today: today,

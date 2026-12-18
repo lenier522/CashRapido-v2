@@ -53,9 +53,14 @@ class StatsAggregator {
   /// cara, que es lo que necesitan las gráficas y el desglose por categorías;
   /// en ese caso `count` sigue contando todos los registros recibidos, igual
   /// que hacía el resumen anterior.
+  ///
+  /// [amountOf] permite convertir el importe a una moneda de referencia antes
+  /// de sumar (por ejemplo, la moneda principal). Si no se pasa, se usa el
+  /// valor absoluto del importe tal cual, manteniendo el comportamiento previo.
   static StatsTotals totals(
     Iterable<InternalTransaction> transactions, {
     StatsSide? side,
+    double Function(InternalTransaction transaction)? amountOf,
   }) {
     double income = 0;
     double expense = 0;
@@ -72,7 +77,9 @@ class StatsAggregator {
       if (side == StatsSide.income && !isIncome) continue;
       if (side == StatsSide.expense && isIncome) continue;
 
-      final double value = amount.abs();
+      final double value = amountOf != null
+          ? amountOf(transaction).abs()
+          : amount.abs();
       if (isIncome) {
         income += value;
       } else {

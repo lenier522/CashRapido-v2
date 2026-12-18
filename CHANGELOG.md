@@ -12,6 +12,7 @@
 
 - Los respaldos locales y la copia en la nube ahora incluyen las metas de ahorro y el historial de patrimonio neto, para que no se pierdan al restaurar en otro teléfono.
 - Presupuestos por categoría: el gasto del mes se convierte a la moneda principal antes de compararlo con el presupuesto (ya no se suman CUP, USD y EUR como si valieran lo mismo).
+- Al restaurar una copia local o de Google Drive, también se cierra el historial del asistente IA antes de reemplazar los archivos, para evitar datos viejos o dañados después de restaurar.
 
 ## [2.11.1] – 2026-12-13
 

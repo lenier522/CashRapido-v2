@@ -3625,19 +3625,41 @@ class AppProvider with ChangeNotifier {
   }
 
   Future<void> _closeBoxes() async {
-    await _transactionBox.close();
-    await _categoryBox.close();
-    await _cardBox.close();
+    Future<void> closeIfOpen(BoxBase box) async {
+      if (box.isOpen) await box.close();
+    }
+
+    await closeIfOpen(_transactionBox);
+    await closeIfOpen(_categoryBox);
+    await closeIfOpen(_cardBox);
+    await closeIfOpen(_recurringBox);
+    await closeIfOpen(_notificationBox);
+    await closeIfOpen(_savingGoalBox);
+    await closeIfOpen(_netWorthBox);
+    // El chat de IA se abre de forma perezosa y también entra en el backup.
+    if (Hive.isBoxOpen('ai_chats')) {
+      await Hive.box<ChatConversation>('ai_chats').close();
+    }
   }
 
   Future<void> _openBoxes() async {
     _transactionBox = await Hive.openBox<InternalTransaction>('transactions');
     _categoryBox = await Hive.openBox<Category>('categories');
     _cardBox = await Hive.openBox<AccountCard>('cards');
+    _recurringBox = await Hive.openBox<RecurringTransaction>(
+      'recurring_transactions',
+    );
+    _notificationBox = await Hive.openBox<NotificationItem>('notifications');
+    _savingGoalBox = await Hive.openBox<SavingGoal>('saving_goals');
+    _netWorthBox = await Hive.openBox<NetWorthSnapshot>('net_worth_snapshots');
     CloudSyncService.registerBoxes(<String, Box<dynamic>>{
       'transactions': _transactionBox,
       'categories': _categoryBox,
       'cards': _cardBox,
+      'recurring_transactions': _recurringBox,
+      'notifications': _notificationBox,
+      'saving_goals': _savingGoalBox,
+      'net_worth_snapshots': _netWorthBox,
     });
     _fetchData();
   }
@@ -3665,6 +3687,8 @@ class AppProvider with ChangeNotifier {
     await _cardBox.clear();
     await _recurringBox.clear();
     await _notificationBox.clear();
+    await _savingGoalBox.clear();
+    await _netWorthBox.clear();
 
     // El asistente IA guarda sus conversaciones en su propio box, que se abre
     // de forma perezosa desde su pantalla.
