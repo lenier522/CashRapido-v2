@@ -23,6 +23,8 @@ const List<String> _boxNames = <String>[
   'loans', 'loan_payments', 'borrowers', 'loan_activities',
   // AI chat history
   'ai_chats',
+  // Savings / net worth history
+  'saving_goals', 'net_worth_snapshots',
 ];
 
 /// Comprime y, si se pide, cifra la copia en un isolate de fondo.

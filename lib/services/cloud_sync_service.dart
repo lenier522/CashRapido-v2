@@ -36,6 +36,8 @@ abstract final class CloudSyncService {
     'borrowers',
     'loan_activities',
     'ai_chats',
+    'saving_goals',
+    'net_worth_snapshots',
   ];
 
   static const String _autoKey = 'cloud_auto_sync';

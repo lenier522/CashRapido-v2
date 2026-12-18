@@ -1299,6 +1299,8 @@ class AppProvider with ChangeNotifier {
         'cards': _cardBox,
         'recurring_transactions': _recurringBox,
         'notifications': _notificationBox,
+        'saving_goals': _savingGoalBox,
+        'net_worth_snapshots': _netWorthBox,
       });
 
       // Ensure Default Categories exist
@@ -2611,14 +2613,12 @@ class AppProvider with ChangeNotifier {
     return spent;
   }
 
+  /// Gasto del mes en [categoryId], convertido a la moneda principal.
+  ///
+  /// Los presupuestos de categoría no guardan moneda, así que el gasto se
+  /// normaliza a [_mainCurrency] (igual que el resto de totales del proveedor)
+  /// para no sumar CUP, USD y EUR como si valieran lo mismo.
   double getSpentForCategoryThisMonth(String categoryId) {
-    // Need to get the primary currency here or just sum it up.
-    // Since budgets don't specify currency in the requirement, we will sum the converted or just use mainCurrency.
-    // If we only care about spending in general without complex conversions, we filter by mainCurrency.
-    // But since transactions can be in USD, EUR, etc. and there is no conversion rate in AppProvider,
-    // let's sum everything using 1:1 for now, or just focus on mainCurrency.
-    // To be precise and safe, we sum all negative transactions regardless of currency?
-    // "CashRapido" usually uses mainCurrency for stats.
     final now = DateTime.now();
     return _transactions
         .where(
@@ -2629,7 +2629,12 @@ class AppProvider with ChangeNotifier {
               t.date.month == now.month &&
               t.date.year == now.year,
         )
-        .fold(0.0, (sum, item) => sum + item.amount.abs());
+        .fold(
+          0.0,
+          (sum, item) =>
+              sum +
+              convertCurrency(item.amount.abs(), item.currency, _mainCurrency),
+        );
   }
 
   /// Publica una notificación persistente cuando el gasto del mes en

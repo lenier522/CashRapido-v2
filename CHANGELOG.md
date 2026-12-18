@@ -8,6 +8,11 @@
   - Este archivo se lee directamente desde la app: respeta el formato exacto.
 -->
 
+## [2.12.5] – 2026-12-17
+
+- Los respaldos locales y la copia en la nube ahora incluyen las metas de ahorro y el historial de patrimonio neto, para que no se pierdan al restaurar en otro teléfono.
+- Presupuestos por categoría: el gasto del mes se convierte a la moneda principal antes de compararlo con el presupuesto (ya no se suman CUP, USD y EUR como si valieran lo mismo).
+
 ## [2.11.1] – 2026-12-13
 
 - Vencimiento de licencias con fecha y hora exactas, sin duplicar la duración (antes un plan mensual duraba 60 días por error). Verificar una compra no reinicia el conteo. La fecha se muestra con hora en Licencias y en los detalles de la cuenta.

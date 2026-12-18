@@ -6,6 +6,8 @@ import 'package:cashrapido/models/closing.dart';
 import 'package:cashrapido/models/loan.dart';
 import 'package:cashrapido/models/models.dart';
 import 'package:cashrapido/models/sale.dart';
+import 'package:cashrapido/models/net_worth_snapshot.dart';
+import 'package:cashrapido/models/saving_goal.dart';
 import 'package:cashrapido/services/cloud_codec.dart';
 
 void main() {
@@ -178,6 +180,60 @@ void main() {
         status: 'pending',
         sellerId: 'seller-1',
         sellerName: 'Marta',
+      ),
+    );
+  });
+
+  test('meta de ahorro conserva todos sus campos', () {
+    expectRoundTrip(
+      'saving_goals',
+      SavingGoal(
+        id: 'goal-1',
+        name: 'Viaje',
+        targetAmount: 1500,
+        currentAmount: 300,
+        currency: 'USD',
+        deadline: DateTime.utc(2026, 12, 31),
+        createdAt: DateTime.utc(2026, 1, 10),
+        colorValue: 0xFF18C96E,
+      ),
+    );
+  });
+
+  test('snapshot de patrimonio conserva todos sus campos', () {
+    expectRoundTrip(
+      'net_worth_snapshots',
+      NetWorthSnapshot(
+        monthKey: '2026-12',
+        value: 12345.67,
+        recordedAt: DateTime.utc(2026, 12, 1),
+      ),
+    );
+  });
+
+  test('meta de ahorro conserva todos sus campos', () {
+    expectRoundTrip(
+      'saving_goals',
+      SavingGoal(
+        id: 'goal-1',
+        name: 'Viaje',
+        targetAmount: 1500,
+        currentAmount: 300,
+        currency: 'USD',
+        deadline: DateTime.utc(2026, 12, 31),
+        createdAt: DateTime.utc(2026, 1, 10),
+        colorValue: 0xFF18C96E,
+      ),
+    );
+  });
+
+  test('snapshot de patrimonio conserva todos sus campos', () {
+    expectRoundTrip(
+      'net_worth_snapshots',
+      NetWorthSnapshot(
+        monthKey: '2026-12',
+        value: 12345.67,
+        recordedAt: DateTime.utc(2026, 12, 1),
       ),
     );
   });

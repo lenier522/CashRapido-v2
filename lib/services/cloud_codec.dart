@@ -5,11 +5,13 @@ import '../models/closing.dart';
 import '../models/loan.dart';
 import '../models/loan_activity.dart';
 import '../models/models.dart';
+import '../models/net_worth_snapshot.dart';
 import '../models/notification_item.dart';
 import '../models/product.dart';
 import '../models/product_category.dart';
 import '../models/recurring_transaction.dart';
 import '../models/sale.dart';
+import '../models/saving_goal.dart';
 import '../models/seller.dart';
 import '../models/seller_inventory.dart';
 
@@ -40,6 +42,8 @@ abstract final class CloudCodec {
       Borrower(:final id) => id,
       LoanActivity(:final id) => id,
       ChatConversation(:final id) => id,
+      SavingGoal(:final id) => id,
+      NetWorthSnapshot(:final monthKey) => monthKey,
       _ => null,
     };
   }
@@ -131,6 +135,21 @@ abstract final class CloudCodec {
         'body': n.body,
         'date': n.date.toIso8601String(),
         'isRead': n.isRead,
+      },
+      SavingGoal g => <String, dynamic>{
+        'id': g.id,
+        'name': g.name,
+        'targetAmount': g.targetAmount,
+        'currentAmount': g.currentAmount,
+        'currency': g.currency,
+        'deadline': g.deadline?.toIso8601String(),
+        'createdAt': g.createdAt.toIso8601String(),
+        'colorValue': g.colorValue,
+      },
+      NetWorthSnapshot s => <String, dynamic>{
+        'monthKey': s.monthKey,
+        'value': s.value,
+        'recordedAt': s.recordedAt.toIso8601String(),
       },
       Business b => <String, dynamic>{
         'id': b.id,
@@ -393,6 +412,21 @@ abstract final class CloudCodec {
         body: _str(j, 'body'),
         date: _date(j, 'date'),
         isRead: _bool(j, 'isRead'),
+      ),
+      'saving_goals' => SavingGoal(
+        id: _str(j, 'id'),
+        name: _str(j, 'name'),
+        targetAmount: _double(j, 'targetAmount'),
+        currentAmount: _double(j, 'currentAmount'),
+        currency: _str(j, 'currency', 'CUP'),
+        deadline: _dateOrNull(j, 'deadline'),
+        createdAt: _date(j, 'createdAt'),
+        colorValue: _int(j, 'colorValue'),
+      ),
+      'net_worth_snapshots' => NetWorthSnapshot(
+        monthKey: _str(j, 'monthKey'),
+        value: _double(j, 'value'),
+        recordedAt: _date(j, 'recordedAt'),
       ),
       'businesses' => Business(
         id: _str(j, 'id'),
