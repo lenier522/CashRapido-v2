@@ -182,6 +182,14 @@ Funciones entregadas en versiones recientes que no estaban listadas originalment
 
 ---
 
+## Mantenimiento técnico (pendiente)
+
+- **Actualizar Android toolchain:** AGP 9.1.1 → ≥ 9.3.1 y Kotlin 2.4.10 → ≥ 2.4.20 (Flutter ya muestra advertencia). Requiere validar compatibilidad de plugins (`apklis_license_validator`, `artpay_lib`, `file_picker`, `home_widget`, `mobile_scanner`, `package_info_plus`, `share_plus`).
+- **Migrar a Built-in Kotlin** cuando los plugins lo soporten (migración recomendada por Flutter; hoy el proyecto sigue en KGP).
+- **Build release (R8/minify):** se observaron fallos intermitentes por estado de daemon de Gradle y crashes de JVM (`SIGSEGV` en R8) con Oracle JDK 25 y JBR 21 al compilar `--split-per-abi`. Workaround verificado: detener daemons (`cd android && ./gradlew --stop`) y compilar con un JDK 21 completo con `javac` (por ejemplo `/opt/android-studio/jbr`). Revisar al subir AGP/R8.
+
+---
+
 ## Criterios para Priorización
 
 | Característica | Estado | Esfuerzo | Impacto | Prioridad |
@@ -197,4 +205,4 @@ Funciones entregadas en versiones recientes que no estaban listadas originalment
 
 ---
 
-*Última actualización: Diciembre 2026*
+*Última actualización: 17 de diciembre de 2026*
