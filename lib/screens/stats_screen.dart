@@ -2847,8 +2847,16 @@ class _StatsScreenState extends State<StatsScreen> {
   static DateTime _day(DateTime date) =>
       DateTime(date.year, date.month, date.day);
 
+  /// Inicio de la semana (lunes) a medianoche.
+  ///
+  /// Se normaliza con [_day] porque [_selectedDate] lleva la hora actual
+  /// (`DateTime.now()`): sin normalizar, el inicio de semana queda con hora,
+  /// [_filter] compara días a medianoche contra ese inicio con hora y excluye
+  /// el primer día de la semana (el lunes), y [_bucketIndexOf]/[_buckets]
+  /// desplazan todos los cubos un día. El código de `main` normalizaba ambos
+  /// extremos y no tenía este fallo.
   static DateTime _startOfWeek(DateTime date) =>
-      date.subtract(Duration(days: date.weekday - 1));
+      _day(date.subtract(Duration(days: date.weekday - 1)));
 
   /// Aplica período, cuenta y moneda sobre los movimientos.
   ///

@@ -3212,10 +3212,30 @@ class AppProvider with ChangeNotifier {
       _netWorthSnapshots[index] = snapshot;
     }
     // Se conservan los últimos 10 años como máximo.
+    //
+    // El recorte debe borrar por la clave real de la caja, no por las claves
+    // 0..removeCount-1: tras pullNow/restauración la caja se reconstruye con
+    // `addAll` en el orden arbitrario en que llegaron las filas de la nube
+    // (`jsonb_agg` sin ORDER BY), así que la posición en disco ya no coincide
+    // con el orden en memoria. Se conservan los 120 monthKey más recientes
+    // (ordenados) y se eliminan las claves de los más antiguos.
     if (_netWorthSnapshots.length > 120) {
       _netWorthSnapshots.sort((a, b) => a.monthKey.compareTo(b.monthKey));
       final int removeCount = _netWorthSnapshots.length - 120;
-      await _netWorthBox.deleteAll(List<int>.generate(removeCount, (i) => i));
+      final Set<String> toRemove = <String>{
+        for (int i = 0; i < removeCount; i++)
+          _netWorthSnapshots[i].monthKey,
+      };
+      final List<dynamic> keysToRemove = <dynamic>[
+        for (final dynamic key in _netWorthBox.keys.toList())
+          if (toRemove.contains(
+            _netWorthBox.get(key)?.monthKey,
+          ))
+          key,
+      ];
+      if (keysToRemove.isNotEmpty) {
+        await _netWorthBox.deleteAll(keysToRemove);
+      }
       _netWorthSnapshots = _netWorthSnapshots.sublist(removeCount);
     }
     notifyListeners();

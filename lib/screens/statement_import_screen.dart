@@ -493,8 +493,20 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
             _service.suggestCategoryId(item.description, candidates) ??
             (candidates.isEmpty ? '' : candidates.first.id);
 
+        // El importe del archivo se convierte a la moneda de la cuenta antes
+        // de guardarlo: si no, un extracto en USD importado a una cuenta CUP
+        // crearía movimientos con el número sin convertir (12.50 en vez de
+        // ~320 CUP) y corrompería los totales del mes. `convertCurrency`
+        // devuelve el importe sin cambios cuando no hay tasa configurada
+        // entre ambas monedas, que es el comportamiento histórico de la app.
+        final double convertedAmount = provider.convertCurrency(
+          item.amount,
+          item.currency,
+          account.currency,
+        );
+
         final String? error = await provider.addTransaction(
-          amount: item.amount,
+          amount: convertedAmount,
           title: item.description,
           categoryId: categoryId,
           currency: account.currency,

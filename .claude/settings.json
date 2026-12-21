@@ -1,13 +1,10 @@
 {
     "env": {
-        "ANTHROPIC_BASE_URL": "http://localhost:20128",
-        "ANTHROPIC_AUTH_TOKEN": "sk-29083470b0ed3d2f-68c139-42657b2c",
-        "ANTHROPIC_MODEL": "openrouter/openrouter/free",
-        "ANTHROPIC_SMALL_FAST_MODEL": "openrouter/openrouter/free",
-        "ANTHROPIC_DEFAULT_OPUS_MODEL": "openrouter/openrouter/free",
-        "ANTHROPIC_DEFAULT_SONNET_MODEL": "openrouter/openrouter/free",
-        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "openrouter/openrouter/free",
-        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-        "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "1"
+        "ANTHROPIC_BASE_URL": "https://capaverde.datys.cu",
+        "ANTHROPIC_AUTH_TOKEN": "gpustack_12d6fb17203579ac_b2d4150e4529688ba2769a0333a8bfbe",
+        "ANTHROPIC_API_KEY": "",
+        "ANTHROPIC_MODEL": "Qwen4-35B",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "Qwen4-35B",
+        "ANTHROPIC_SMALL_FAST_MODEL": "Qwen4-35B"
     }
 }

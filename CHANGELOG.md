@@ -17,6 +17,11 @@
 - Patrimonio neto: la foto del mes se guarda automáticamente (y se actualiza el último día del mes).
 - Importación de estados de cuenta: opción para mapear manualmente las columnas del CSV antes de importar.
 - Estadísticas: la barra y la gráfica de presupuesto respetan la moneda filtrada; el diálogo de edición indica que el presupuesto se guarda en la moneda principal.
+- Corrección del calendario de estadísticas en meses con cambio de hora: el último día del mes ya no desaparece y la selección de día funciona correctamente después del cambio.
+- La vista semanal de estadísticas ya no omite el lunes ni desplaza las barras un día.
+- Importación de estados de cuenta: el importe del archivo se convierte a la moneda de la cuenta antes de guardarlo (antes un extracto en USD a una cuenta CUP sumaba el número sin convertir).
+- Patrimonio neto: el recorte automático a 120 fotos ya no borra registros recientes tras sincronizar o restaurar desde la nube.
+- Transferencias entre cuentas: si una cuenta está bloqueada por la prueba, ahora se muestra un aviso en lugar de fallar en silencio; las cuentas bloqueadas ya no aparecen como destino.
 
 ## [2.11.1] – 2026-12-13
 

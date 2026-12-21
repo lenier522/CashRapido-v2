@@ -1099,7 +1099,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           hint: Text(context.t('select_dest')),
                           value: toCardId,
                           items: provider.cards
-                              .where((c) => c.id != card.id)
+                              .where(
+                                (c) =>
+                                    c.id != card.id &&
+                                    !provider.isAccountBlockedByTrial(c),
+                              )
                               .map(
                                 (c) => DropdownMenuItem(
                                   value: c.id,
@@ -1197,12 +1201,25 @@ class _HomeScreenState extends State<HomeScreen> {
                               double.tryParse(exchangeRateController.text) ??
                               1.0;
                         }
-                        provider.transferBetweenCards(
-                          fromCardId: card.id,
-                          toCardId: toCardId!,
-                          amount: amount,
-                          exchangeRate: exRate,
-                        );
+                        // `transferBetweenCards` lanza Exception cuando alguna
+                        // de las cuentas está bloqueada por la prueba; sin
+                        // captura el error se traga en silencio y el usuario
+                        // cree que la transferencia se hizo.
+                        provider
+                            .transferBetweenCards(
+                              fromCardId: card.id,
+                              toCardId: toCardId!,
+                              amount: amount,
+                              exchangeRate: exRate,
+                            )
+                            .catchError((Object e) {
+                              if (context.mounted) {
+                                CashSnack.error(
+                                  context,
+                                  context.t('account_locked_license'),
+                                );
+                              }
+                            });
                       } else {
                         // Standard Action
                         double finalAmount = amount;

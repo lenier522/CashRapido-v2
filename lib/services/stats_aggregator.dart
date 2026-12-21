@@ -33,11 +33,16 @@ class StatsAggregator {
   static DateTime firstDayOfMonth(DateTime date) =>
       DateTime(date.year, date.month, 1);
 
-  static DateTime lastDayOfMonth(DateTime date) => DateTime(
-    date.year,
-    date.month + 1,
-    1,
-  ).subtract(const Duration(days: 1));
+  /// Último día natural del mes.
+  ///
+  /// Se construye con el constructor `DateTime(y, m+1, 0)` (día 0 del mes
+  /// siguiente = último día del mes) en lugar de restar `Duration(days: 1)`:
+  /// Dart resta **tiempo absoluto**, así que en un mes con cambio de hora la
+  /// resta cae un día antes (p. ej. marzo 2026 en zonas con DST devolvería el
+  /// día 30). El constructor opera sobre componentes de calendario y no se
+  /// ve afectado por el horario de verano.
+  static DateTime lastDayOfMonth(DateTime date) =>
+      DateTime(date.year, date.month + 1, 0);
 
   /// Días naturales que tiene un mes (28, 29, 30 o 31).
   static int daysInMonth(DateTime date) =>
@@ -141,7 +146,11 @@ class StatsAggregator {
           count: accumulator?.count ?? 0,
         ),
       );
-      cursor = cursor.add(const Duration(days: 1));
+      // Avance por componentes de calendario, no por Duration: tras un cambio
+      // de hora `add(Duration(days: 1))` desplaza la hora (23:00/01:00) y los
+      // DayTotals dejarían de comparar == con los días a medianoche del
+      // calendario.
+      cursor = DateTime(cursor.year, cursor.month, cursor.day + 1);
     }
     return result;
   }
